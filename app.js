@@ -1,6 +1,6 @@
-/* Keep 0.1 — Luminary chassis, Soft Uncanny skin. Local-state prototype. */
+/* Keep 0.2 — Luminary chassis, Soft Uncanny skin. Local-state prototype. */
 (function () {
-  const VERSION = "0.1";
+  const VERSION = "0.2.13";
   const STORAGE = "keep.v1";
   const BOOKS = Array.isArray(window.BOOKS) ? window.BOOKS : [];
   const ICONS = {
@@ -49,6 +49,9 @@
     emptyDay: "Nothing logged.",
     weeklyEmpty: "Nothing logged this week yet.",
     noBooks: "No books found",
+    allHint: "Today’s read and four more from the shelf.",
+    volumes: "volumes",
+    emptyShelf: "The shelf is empty.",
     noSaved: "No saved books yet.",
     save: "Save",
     saved: "Saved",
@@ -67,6 +70,32 @@
   const MONTHS_CN = {
     tc: ["一月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"],
     sc: ["一月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"]
+  };
+
+  const CATEGORY_ORDER = [
+    "ATTACHMENT & BONDING SCIENCE",
+    "COMMUNICATION, CONFLICT & REPAIR",
+    "SEX, DESIRE & EROTICISM",
+    "BOUNDARIES, CODEPENDENCY & SELFHOOD",
+    "TRAUMA, INNER CHILD & EMOTIONAL SAFETY",
+    "LONG-TERM PARTNERSHIP & MARRIAGE",
+    "INFIDELITY, TRUST & BETRAYAL RECOVERY",
+    "HEARTBREAK, GRIEF & LETTING GO",
+    "DATING, CHOICE & MODERN ROMANCE",
+    "PHILOSOPHY, SOCIOLOGY & SPIRITUALITY OF LOVE"
+  ];
+
+  const CHIP_LINES = {
+    "ATTACHMENT & BONDING SCIENCE": ["ATTACHMENT &", "BONDING SCIENCE"],
+    "COMMUNICATION, CONFLICT & REPAIR": ["COMMUNICATION", "CONFLICT"],
+    "SEX, DESIRE & EROTICISM": ["SEX, DESIRE &", "EROTICISM"],
+    "BOUNDARIES, CODEPENDENCY & SELFHOOD": ["BOUNDARIES &", "CODEPENDENCY"],
+    "TRAUMA, INNER CHILD & EMOTIONAL SAFETY": ["TRAUMA &", "INNER CHILD"],
+    "LONG-TERM PARTNERSHIP & MARRIAGE": ["LONG-TERM", "PARTNERSHIP"],
+    "INFIDELITY, TRUST & BETRAYAL RECOVERY": ["INFIDELITY &", "BETRAYAL"],
+    "HEARTBREAK, GRIEF & LETTING GO": ["HEARTBREAK &", "LETTING GO"],
+    "DATING, CHOICE & MODERN ROMANCE": ["DATING &", "MODERN ROMANCE"],
+    "PHILOSOPHY, SOCIOLOGY & SPIRITUALITY OF LOVE": ["PHILOSOPHY &", "SPIRITUALITY"]
   };
 
   const defaultState = () => {
@@ -91,7 +120,12 @@
     };
   };
 
-  let STATE = load();
+  let STATE;
+  try {
+    STATE = load();
+  } catch {
+    STATE = defaultState();
+  }
 
   function load() {
     try {
@@ -99,6 +133,13 @@
       if (!raw) return defaultState();
       const next = Object.assign(defaultState(), JSON.parse(raw));
       if (!Array.isArray(next.saved)) next.saved = [];
+      if (!BOOKS.some((b) => b.id === next.bookId)) {
+        const daily = dailyBook();
+        next.bookId = daily ? daily.id : "";
+      }
+      if (next.filter !== "ALL" && !BOOKS.some((b) => b.categoryFilter === next.filter)) {
+        next.filter = CATEGORY_ORDER[0];
+      }
       return next;
     } catch {
       return defaultState();
@@ -138,12 +179,55 @@
       .replace(/"/g, "&quot;");
   }
 
+  function hashString(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+
   function dailyBook() {
-    return BOOKS.find((b) => b.isDailyFree) || BOOKS[0] || null;
+    if (!BOOKS.length) return null;
+    return BOOKS[hashString(todayIso()) % BOOKS.length];
+  }
+
+  function isTodaysDaily(book) {
+    const daily = dailyBook();
+    return !!(book && daily && book.id === daily.id);
   }
 
   function bookById(id) {
-    return BOOKS.find((b) => b.id === id) || dailyBook();
+    return BOOKS.find((b) => b.id === id) || null;
+  }
+
+  function normalizeTitle(s) {
+    return String(s || "")
+      .toUpperCase()
+      .replace(/&/g, "AND")
+      .replace(/[^A-Z0-9]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function bookTitleFlat(book) {
+    const flat = String(book && book.titleFlatEn ? book.titleFlatEn : "").trim();
+    if (flat) return flat;
+    return (book && Array.isArray(book.titleLinesEn) ? book.titleLinesEn : [])
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function posterTitleLines(book) {
+    const flat = bookTitleFlat(book);
+    const lines = (book && Array.isArray(book.titleLinesEn) ? book.titleLinesEn : [])
+      .map((l) => String(l || "").trim())
+      .filter(Boolean);
+    if (lines.length && normalizeTitle(lines.join(" ")) === normalizeTitle(flat)) return lines;
+    return flat ? [flat] : lines;
+  }
+
+  function resolveBook(id) {
+    return bookById(id) || dailyBook();
   }
 
   function isoDate(d) {
@@ -183,7 +267,7 @@
 
   function canRead(book) {
     if (!book) return false;
-    if (STATE.membership === "pro" || book.isDailyFree) return true;
+    if (STATE.membership === "pro" || isTodaysDaily(book)) return true;
     return recentReadIds(FREE_REREAD).includes(book.id);
   }
 
@@ -201,8 +285,45 @@
     save();
   }
 
-  function isLoggedBook(id) {
-    return Object.values(STATE.logs).some((day) => isActiveLog(day[id]));
+  function isBookRead(id) {
+    return Object.values(STATE.logs).some((day) => !!(day[id] && day[id].read));
+  }
+
+  function mulberry32(seed) {
+    let a = seed | 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffled(list, rand) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  function allShelfBooks() {
+    const daily = dailyBook();
+    if (!daily) return [];
+    const rest = BOOKS.filter((b) => b.id !== daily.id);
+    const daySeed = hashString(todayIso() + ":shelf");
+    const unread = shuffled(
+      rest.filter((b) => !isBookRead(b.id)),
+      mulberry32(daySeed)
+    );
+    const read = shuffled(
+      rest.filter((b) => isBookRead(b.id)),
+      mulberry32(daySeed ^ 0x9e3779b9)
+    );
+    return [daily, ...unread, ...read].slice(0, 5);
   }
 
   function logFor(date, bookId) {
@@ -242,7 +363,7 @@
       Object.entries(day).forEach(([id, log]) => {
         if (!isActiveLog(log)) return;
         rows.push({ date: d, id, log });
-        bookRead.add(id);
+        if (log.read) bookRead.add(id);
         if (log.practice) bookPracticed.add(id);
       });
     });
@@ -250,32 +371,44 @@
   }
 
   function categories() {
-    const set = [];
-    BOOKS.forEach((b) => {
-      if (!set.includes(b.categoryFilter)) set.push(b.categoryFilter);
-    });
-    return set;
+    return CATEGORY_ORDER.slice();
+  }
+
+  function categoryIndex(cat) {
+    const i = CATEGORY_ORDER.indexOf(cat);
+    return i === -1 ? CATEGORY_ORDER.length : i;
   }
 
   function filteredBooks() {
     const q = (STATE.query || "").trim().toLowerCase();
-    return BOOKS.filter((b) => {
-      if (STATE.filter !== "ALL" && b.categoryFilter !== STATE.filter) return false;
-      if (!q) return true;
-      const blob = [
-        b.titleFlatEn,
-        b.titleLinesEn.join(" "),
-        cn(b.titleCn),
-        b.authorLine,
-        b.themeEn,
-        cn(b.themeCn),
-        b.leadEn,
-        ...(b.highlights || []).map((h) => h.titleEn + " " + cn(h.titleCn))
-      ]
-        .join(" ")
-        .toLowerCase();
-      return blob.includes(q);
-    });
+    return BOOKS.map((b, i) => ({ b, i }))
+      .filter(({ b }) => {
+        if (STATE.filter !== "ALL" && b.categoryFilter !== STATE.filter) return false;
+        if (!q) return true;
+        const blob = [
+          b.titleFlatEn,
+          b.titleLinesEn.join(" "),
+          cn(b.titleCn),
+          b.authorLine,
+          b.themeEn,
+          cn(b.themeCn),
+          b.leadEn,
+          ...(b.highlights || []).map((h) => h.titleEn + " " + cn(h.titleCn))
+        ]
+          .join(" ")
+          .toLowerCase();
+        return blob.includes(q);
+      })
+      .sort((a, b) => {
+        const ra = isBookRead(a.b.id) ? 1 : 0;
+        const rb = isBookRead(b.b.id) ? 1 : 0;
+        if (ra !== rb) return ra - rb;
+        const ca = categoryIndex(a.b.categoryFilter);
+        const cb = categoryIndex(b.b.categoryFilter);
+        if (ca !== cb) return ca - cb;
+        return a.i - b.i;
+      })
+      .map(({ b }) => b);
   }
 
   /* ---------- stipple field (type/grain only) ---------- */
@@ -339,9 +472,10 @@
     if (view === "calendar") return { view: "calendar" };
     if (view === "profile" || view === "you") return { view: "profile" };
     if (view === "read" || view === "reader") {
-      return { view: "reader", bookId: parts[1] || STATE.bookId };
+      const daily = dailyBook();
+      return { view: "reader", bookId: parts[1] || (daily && daily.id) || STATE.bookId };
     }
-    return { view: "reader" };
+    return { view: "reader", bookId: (dailyBook() && dailyBook().id) || STATE.bookId };
   }
 
   function setHash(view, bookId) {
@@ -360,16 +494,20 @@
     STATE.gateId = null;
     if (bookId) STATE.bookId = bookId;
     if (view === "reader") {
-      const book = bookById(STATE.bookId);
-      if (!book || !canRead(book)) {
+      const book = resolveBook(STATE.bookId);
+      if (book) STATE.bookId = book.id;
+      if (!book) {
+        setHash("reader");
+      } else if (!canRead(book)) {
         STATE.view = "library";
-        STATE.gateId = book ? book.id : null;
+        STATE.gateId = book.id;
         setHash("library");
         save();
         render();
         return;
+      } else {
+        setHash("reader", STATE.bookId);
       }
-      setHash("reader", STATE.bookId);
     } else {
       setHash(view === "profile" ? "profile" : view);
     }
@@ -379,12 +517,41 @@
   }
 
   /* ---------- render ---------- */
+  let practiceWatch = null;
+
+  function watchPracticeRead() {
+    if (practiceWatch) {
+      practiceWatch.disconnect();
+      practiceWatch = null;
+    }
+    if (STATE.view !== "reader") return;
+    const book = resolveBook(STATE.bookId);
+    const practice = document.getElementById("practice");
+    const root = document.getElementById("content");
+    if (!book || !practice || !root) return;
+    if (isBookRead(book.id)) return;
+
+    practiceWatch = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        patchLog(todayIso(), book.id, { read: true });
+        if (practiceWatch) {
+          practiceWatch.disconnect();
+          practiceWatch = null;
+        }
+      },
+      { root, threshold: 0.15, rootMargin: "0px 0px -12% 0px" }
+    );
+    practiceWatch.observe(practice);
+  }
+
   function render() {
     document.documentElement.classList.toggle("en-only", !STATE.bilingual);
     document.documentElement.lang = "en";
     renderSpine();
     renderContent();
     renderDock();
+    watchPracticeRead();
   }
 
   function spinePair(en, zh) {
@@ -404,7 +571,11 @@
     const t = ui();
     const catCn = STATE.script === "sc" ? "类别" : "類別";
     if (STATE.view === "reader") {
-      const book = bookById(STATE.bookId);
+      const book = resolveBook(STATE.bookId);
+      if (!book) {
+        el.innerHTML = "";
+        return;
+      }
       el.innerHTML = `
         ${spinePair(book.durationEn, cn(book.durationCn))}
         <span class="spine-rule"></span>
@@ -451,10 +622,6 @@
   function renderContent() {
     const root = document.getElementById("content");
     if (!root) return;
-    if (!BOOKS.length) {
-      root.innerHTML = `<p class="disclaimer">Keep could not load the library.</p>`;
-      return;
-    }
     if (STATE.view === "reader") root.innerHTML = readerHTML();
     else if (STATE.view === "library") root.innerHTML = libraryHTML();
     else if (STATE.view === "favourites") root.innerHTML = favouritesHTML();
@@ -463,15 +630,20 @@
   }
 
   function readerHTML() {
-    const book = bookById(STATE.bookId);
-    if (!book) return `<p class="disclaimer">This title is missing from the library.</p>`;
+    const book = resolveBook(STATE.bookId);
+    if (!book) {
+      return `<header class="row-top"><div class="pills"><span class="pill">Read</span></div></header>
+        <p class="disclaimer">${esc(ui().emptyShelf)}</p>`;
+    }
+    if (STATE.bookId !== book.id) STATE.bookId = book.id;
     const t = ui();
     const bilingual = STATE.bilingual;
     const d = todayIso();
     const log = logFor(d, book.id);
     const extra = STATE.extraOpen;
+    const topLabel = isTodaysDaily(book) ? "DAILY READ" : book.topLabelEn || "ARCHIVE EDITION";
 
-    const highlights = book.highlights
+    const highlights = (book.highlights || [])
       .map(
         (h) => `
       <article class="principle">
@@ -484,7 +656,7 @@
       )
       .join("");
 
-    const extras = book.extraHighlights
+    const extras = (book.extraHighlights || [])
       .map(
         (h) => `
       <article class="principle">
@@ -501,12 +673,12 @@
     return `
       <header class="row-top">
         <div class="pills">
-          <span class="pill">${esc(book.topLabelEn)} <span class="sep">|</span> ${esc(book.categoryEn)}</span>
+          <span class="pill">${esc(topLabel)} <span class="sep">|</span> ${esc(book.categoryEn)}</span>
         </div>
         <button type="button" class="heart" data-save="${esc(book.id)}" aria-pressed="${saved ? "true" : "false"}" aria-label="${esc(saved ? t.saved : t.save)}">${ICONS.fav}</button>
       </header>
       <div class="title-block">
-        <h1>${book.titleLinesEn.map((l) => esc(l)).join("<br>")}</h1>
+        <h1>${posterTitleLines(book).map((l) => esc(l)).join("<br>")}</h1>
         ${bilingual ? `<p class="title-cn cn-only">${esc(cn(book.titleCn))}</p>` : ""}
         <p class="author">${esc(book.authorLine)}</p>
       </div>
@@ -561,48 +733,58 @@
     `;
   }
 
-  function libraryHTML() {
-    const t = ui();
-    const bilingual = STATE.bilingual;
-    const cats = categories();
-    const chipLabel = {
-      ALL: t.all,
-      "SELF IN RELATION": "Self",
-      "ATTACHMENT & BONDING": "Attachment",
-      "MARRIAGE & PARTNERSHIP": "Marriage"
-    };
-    const chips = [`ALL`, ...cats]
-      .map((c) => {
-        const label = chipLabel[c] || c;
-        return `<button type="button" class="chip" data-filter="${esc(c)}" aria-pressed="${STATE.filter === c}">${esc(label)}</button>`;
-      })
-      .join("");
-
-    const items = filteredBooks()
-      .map((b) => {
-        const logged = isLoggedBook(b.id);
-        let mark = "";
-        if (!canRead(b)) mark = `<span class="mark pro">${esc(t.pro)}</span>`;
-        else if (logged) mark = `<span class="mark">${esc(t.logged)} ✓</span>`;
-        return `
+  function catalogRowHTML(b, t, bilingual, showCat) {
+    const mark = !canRead(b) ? `<span class="mark pro">${esc(t.pro)}</span>` : "";
+    const readIcon = isBookRead(b.id)
+      ? `<span class="read-mark" title="${esc(t.statusRead)}" aria-label="${esc(t.statusRead)}">${ICONS.read}</span>`
+      : "";
+    return `
         <li>
           <button type="button" class="catalog-row" data-open="${esc(b.id)}">
             <span>
-              <h2>${esc(b.titleFlatEn)}</h2>
+              <h2><span class="title-text">${esc(bookTitleFlat(b))}</span>${readIcon}</h2>
               ${bilingual ? `<p class="cn cn-only">${esc(cn(b.titleCn))}</p>` : ""}
               <p class="by">${esc(b.authorLine)}</p>
+              ${showCat ? `<p class="by cat-kicker">${esc(b.categoryEn)}</p>` : ""}
             </span>
             ${mark}
           </button>
         </li>`;
-      })
-      .join("");
+  }
+
+  function chipHTML(c, t) {
+    const pressed = STATE.filter === c;
+    if (c === "ALL") {
+      return `<button type="button" class="chip chip-all" data-filter="ALL" aria-pressed="${pressed}">${esc(t.all)}</button>`;
+    }
+    const lines = CHIP_LINES[c] || [c];
+    const inner = lines.map((line) => `<span class="chip-line">${esc(line)}</span>`).join("");
+    return `<button type="button" class="chip" data-filter="${esc(c)}" aria-pressed="${pressed}">${inner}</button>`;
+  }
+
+  function libraryHTML() {
+    const t = ui();
+    const bilingual = STATE.bilingual;
+    const cats = categories();
+    const chips = [`ALL`, ...cats].map((c) => chipHTML(c, t)).join("");
+
+    const q = (STATE.query || "").trim();
+    const browsingAll = STATE.filter === "ALL" && !q;
+    const books = browsingAll ? allShelfBooks() : filteredBooks();
+    let items;
+    if (!books.length) {
+      items = `<p class="quiet-note">${esc(t.noBooks)}</p>`;
+    } else {
+      const showCat = STATE.filter === "ALL";
+      items = `<ul class="catalog">${books.map((b) => catalogRowHTML(b, t, bilingual, showCat)).join("")}</ul>`;
+    }
+    const count = !books.length ? "" : `<p class="lib-count">${books.length} ${esc(t.volumes)}</p>`;
 
     const gated = STATE.gateId ? bookById(STATE.gateId) : null;
     const gate = gated
       ? `<div class="gate">
           <p>${esc(t.gate)}</p>
-          <p class="author" style="margin-top:6px">${esc(gated.titleFlatEn)}</p>
+          <p class="author" style="margin-top:6px">${esc(bookTitleFlat(gated))}</p>
           <div class="gate-actions">
             <button type="button" class="export" data-read-pro="${esc(gated.id)}">${esc(t.readAsPro)}</button>
             <button type="button" class="linkish" data-go="profile">${esc(t.goYou)}</button>
@@ -617,7 +799,8 @@
       ${gate}
       <div class="chips">${chips}</div>
       <input class="search" type="search" value="${esc(STATE.query)}" placeholder="${esc(t.searchPh)}" data-search>
-      <ul class="catalog">${items || `<li class="quiet-note">${esc(t.noBooks)}</li>`}</ul>
+      ${count}
+      ${items}
     `;
   }
 
@@ -627,25 +810,7 @@
     const books = savedIds()
       .map((id) => BOOKS.find((b) => b.id === id))
       .filter(Boolean);
-    const items = books
-      .map((b) => {
-        const logged = isLoggedBook(b.id);
-        let mark = "";
-        if (!canRead(b)) mark = `<span class="mark pro">${esc(t.pro)}</span>`;
-        else if (logged) mark = `<span class="mark">${esc(t.logged)} ✓</span>`;
-        return `
-        <li>
-          <button type="button" class="catalog-row" data-open="${esc(b.id)}">
-            <span>
-              <h2>${esc(b.titleFlatEn)}</h2>
-              ${bilingual ? `<p class="cn cn-only">${esc(cn(b.titleCn))}</p>` : ""}
-              <p class="by">${esc(b.authorLine)}</p>
-            </span>
-            ${mark}
-          </button>
-        </li>`;
-      })
-      .join("");
+    const items = books.map((b) => catalogRowHTML(b, t, bilingual, false)).join("");
 
     return `
       <header class="row-top">
@@ -696,6 +861,7 @@
     const books = entries
       .map(([id, log]) => {
         const b = bookById(id);
+        if (!b) return "";
         const status = log.practice ? t.statusPractice : log.read ? t.statusRead : t.statusNoted;
         const note =
           log.note && log.note.trim()
@@ -704,7 +870,7 @@
         return `
         <article class="inspect-book">
           <p class="inspect-cat">${esc(b.categoryEn)}</p>
-          <h2 class="inspect-title">${esc(b.titleFlatEn)}</h2>
+          <h2 class="inspect-title">${esc(bookTitleFlat(b))}</h2>
           ${STATE.bilingual ? `<p class="cn cn-only">${esc(cn(b.titleCn))}</p>` : ""}
           <button type="button" class="inspect-open" data-open="${esc(b.id)}">${esc(t.openBook)}</button>
           <p class="inspect-status">${esc(status)}</p>
@@ -747,10 +913,11 @@
       ? `<ul class="week-list">${ids
           .map((id) => {
             const b = bookById(id);
+            if (!b) return "";
             const locked = !canRead(b);
             return `<li>
           <button type="button" class="week-open" data-open="${esc(id)}">
-            <span>${esc(b.titleFlatEn)}</span>
+            <span>${esc(bookTitleFlat(b))}</span>
             ${locked ? `<span class="mark pro">${esc(t.pro)}</span>` : ""}
           </button>
         </li>`;
@@ -817,7 +984,12 @@
 
     if (el.hasAttribute("data-go")) {
       const view = el.getAttribute("data-go");
-      go(view, view === "reader" ? STATE.bookId : undefined);
+      if (view === "reader") {
+        const daily = dailyBook();
+        go("reader", daily ? daily.id : undefined);
+      } else {
+        go(view);
+      }
       return;
     }
     if (el.hasAttribute("data-open")) {
@@ -847,18 +1019,17 @@
       return;
     }
     if (el.hasAttribute("data-practice")) {
-      const book = bookById(STATE.bookId);
+      const book = resolveBook(STATE.bookId);
       if (!book) return;
       const d = todayIso();
       const cur = logFor(d, book.id);
       const next = !cur.practice;
-      patchLog(d, book.id, { practice: next, read: true });
+      patchLog(d, book.id, { practice: next });
       el.setAttribute("aria-pressed", next ? "true" : "false");
       return;
     }
     if (el.hasAttribute("data-filter")) {
       STATE.filter = el.getAttribute("data-filter");
-      STATE.query = "";
       save();
       render();
       return;
@@ -914,7 +1085,7 @@
   function onAppInput(e) {
     const el = e.target;
     if (el.matches("[data-journal]")) {
-      patchLog(todayIso(), STATE.bookId, { note: el.value, read: true });
+      patchLog(todayIso(), STATE.bookId, { note: el.value });
       return;
     }
     if (el.matches("[data-weeknote]")) {
@@ -957,7 +1128,7 @@
       ids.forEach((id) => {
         const log = day[id];
         const b = bookById(id);
-        lines.push(`### ${b.titleFlatEn}`);
+        lines.push(`### ${b ? bookTitleFlat(b) : id}`);
         lines.push(`- Read: ${log.read ? "yes" : "no"}`);
         lines.push(`- Practice: ${log.practice ? "yes" : "no"}`);
         if (log.note && log.note.trim()) {
@@ -979,9 +1150,13 @@
     const { view, bookId } = parseHash();
     STATE.view = view;
     if (bookId) STATE.bookId = bookId;
-    if (view === "reader" && !canRead(bookById(STATE.bookId))) {
-      const daily = dailyBook();
-      if (daily) STATE.bookId = daily.id;
+    if (view === "reader") {
+      const book = resolveBook(STATE.bookId);
+      if (book) STATE.bookId = book.id;
+      if (!book || !canRead(book)) {
+        const daily = dailyBook();
+        if (daily) STATE.bookId = daily.id;
+      }
     }
     render();
   }
@@ -994,7 +1169,10 @@
     }
     window.addEventListener("hashchange", applyHash);
     try {
-      if (!location.hash) setHash("reader", STATE.bookId);
+      if (!location.hash) {
+        const daily = dailyBook();
+        setHash("reader", daily ? daily.id : STATE.bookId);
+      }
     } catch {
       /* sandboxed preview */
     }
@@ -1025,7 +1203,7 @@
       }, 200);
     });
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=0.1.14").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=0.2.13").catch(() => {});
     }
   }
 
