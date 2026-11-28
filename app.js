@@ -1,4 +1,4 @@
-/* Keep 0.2 — Luminary chassis, Soft Uncanny skin. Local-state prototype. */
+/* Love Brain — Luminary chassis, Soft Uncanny skin. Local-state prototype. */
 (function () {
   const VERSION = "0.2.13";
   const STORAGE = "keep.v1";
@@ -974,7 +974,7 @@
         <button type="button" class="export" data-export>${esc(t.export)}</button>
       </section>
       <p class="disclaimer">${esc(t.disclaimer)}</p>
-      <p class="version">Keep ${esc(VERSION)}</p>
+      <p class="version">Love Brain</p>
     `;
   }
 
@@ -1109,7 +1109,7 @@
   function exportMarkdown() {
     const stats = weekStats();
     const lines = [
-      "# Keep — reading log",
+      "# Love Brain — reading log",
       "",
       `Exported ${todayIso()}. Private notes from this device.`,
       "",
@@ -1182,7 +1182,7 @@
       console.error(err);
       renderDock();
       const root = document.getElementById("content");
-      if (root) root.innerHTML = `<p class="disclaimer">Keep could not open the day’s read.</p>`;
+      if (root) root.innerHTML = `<p class="disclaimer">Love Brain could not open the day’s read.</p>`;
     }
     requestAnimationFrame(() => {
       try {
