@@ -1,9 +1,6 @@
 name: Deploy Love Brain to cPanel
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       mode:

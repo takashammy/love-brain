@@ -25,12 +25,12 @@
         --pollen-soft: #e8b896;
         --ink: #f3e6d8;
         --ink-dim: rgba(243, 230, 216, 0.72);
-        --ink-faint: rgba(243, 230, 216, 0.48);
-        --line: rgba(243, 230, 216, 0.2);
-        --line-strong: rgba(243, 230, 216, 0.46);
-        --serif: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif TC", serif;
-        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-        --cn: "Noto Serif TC", "Songti TC", serif;
+        --ink-faint: rgba(243, 230, 216, 0.46);
+        --line: rgba(243, 230, 216, 0.22);
+        --line-strong: rgba(243, 230, 216, 0.48);
+        --serif: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif TC", "Songti TC", serif;
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", system-ui, sans-serif;
+        --cn: "Noto Serif TC", "Songti TC", "PingFang TC", serif;
       }
 
       *, *::before, *::after { box-sizing: border-box; }
@@ -43,6 +43,10 @@
         font-family: var(--serif);
         -webkit-font-smoothing: antialiased;
         line-height: 1.58;
+      }
+
+      html[lang="zh-Hant"] body {
+        font-family: var(--cn);
       }
 
       a { color: inherit; text-decoration: none; }
@@ -80,8 +84,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 14px 20px;
-        background: rgba(11, 9, 16, 0.78);
+        gap: 8px;
+        padding: 12px 16px;
+        background: rgba(11, 9, 16, 0.84);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         border-bottom: 1px solid var(--line);
@@ -91,35 +96,71 @@
         display: inline-flex;
         align-items: center;
         gap: 9px;
-        font-size: 1rem;
-        letter-spacing: 0.16em;
+        font-family: var(--serif);
+        font-size: 0.96rem;
+        letter-spacing: 0.13em;
         text-transform: uppercase;
+        white-space: nowrap;
       }
 
-      .brand-mark {
-        width: 26px;
-        height: 26px;
-        border-radius: 6px;
+      .brand-logo {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        object-fit: cover;
         border: 1px solid var(--line-strong);
-        background: var(--dusk);
-        display: grid;
-        place-items: center;
+        flex: 0 0 auto;
+      }
+
+      .top-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+      }
+
+      .lang-toggle {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px;
+        background: rgba(20, 15, 32, 0.7);
+      }
+
+      .lang-toggle button {
+        border: none;
+        background: transparent;
+        color: var(--ink-dim);
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        padding: 5px 8px;
+        border-radius: 999px;
+        cursor: pointer;
+        line-height: 1;
+      }
+
+      .lang-toggle button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--dusk);
       }
 
       .mini-cta {
-        padding: 8px 14px;
+        padding: 7px 12px;
         border-radius: 999px;
         background: var(--ink);
         color: var(--dusk);
         font-family: var(--sans);
         font-size: 9.5px;
         font-weight: 600;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
+        white-space: nowrap;
       }
 
       section {
-        padding: 36px 22px;
+        padding: 34px 22px;
         border-bottom: 1px solid var(--line);
       }
 
@@ -135,25 +176,38 @@
 
       h1 {
         margin: 0 0 16px;
-        font-size: 2.35rem;
+        font-size: 2.28rem;
         font-weight: 400;
-        line-height: 1.06;
+        line-height: 1.08;
         letter-spacing: -0.025em;
       }
 
+      html[lang="zh-Hant"] h1 {
+        font-size: 2rem;
+        line-height: 1.24;
+        letter-spacing: 0.02em;
+      }
+
       h1 em { font-style: italic; color: var(--pollen-soft); }
+      html[lang="zh-Hant"] h1 em { font-style: normal; }
 
       h2 {
         margin: 0 0 10px;
-        font-size: 1.75rem;
+        font-size: 1.7rem;
         font-weight: 400;
-        line-height: 1.12;
+        line-height: 1.15;
         letter-spacing: -0.02em;
+      }
+
+      html[lang="zh-Hant"] h2 {
+        font-size: 1.52rem;
+        line-height: 1.3;
+        letter-spacing: 0.02em;
       }
 
       .lead {
         margin: 0 0 22px;
-        font-size: 1.03rem;
+        font-size: 1.02rem;
         color: var(--ink-dim);
       }
 
@@ -189,166 +243,345 @@
         color: var(--ink-faint);
       }
 
-      /* Phone-ratio app preview mockup */
-      .preview-card {
-        position: relative;
-        width: min(290px, 84%);
-        aspect-ratio: 9 / 19;
+      /* ==========================================================
+         PIXEL-FAITHFUL LOVE BRAIN APP FAUX SCREENCAP (9:19 PHONE)
+         ========================================================== */
+      .screencap-wrap {
         margin: 28px auto 0;
-        display: flex;
-        flex-direction: column;
-        border-radius: 28px;
+        width: min(312px, 92%);
+      }
+
+      .app-screencap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 9 / 19.2;
+        border-radius: 24px;
         overflow: hidden;
-        border: 2px solid var(--line-strong);
+        background: #0b0910;
         box-shadow:
-          0 0 0 5px rgba(243, 230, 216, 0.06),
-          0 28px 70px rgba(0, 0, 0, 0.65);
+          0 0 0 2px rgba(243, 230, 216, 0.34),
+          0 0 0 6px rgba(243, 230, 216, 0.06),
+          0 28px 72px rgba(0, 0, 0, 0.72);
+        font-family: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif TC", serif;
+        color: #f3e6d8;
+      }
+
+      .sc-field {
+        position: absolute;
+        inset: 0;
         background:
-          radial-gradient(ellipse 115% 65% at 50% -10%, #3a284c 0%, transparent 58%),
-          radial-gradient(ellipse 85% 50% at 88% 38%, rgba(196, 120, 106, 0.72) 0%, transparent 58%),
-          radial-gradient(ellipse 80% 50% at 12% 74%, rgba(74, 109, 136, 0.56) 0%, transparent 55%),
-          linear-gradient(180deg, #1c152c 0%, #6a3a4c 30%, #c4786a 50%, #d4a574 65%, #5a7a92 88%, #24384a 100%);
+          radial-gradient(ellipse 120% 70% at 50% -10%, #3a284c 0%, transparent 58%),
+          radial-gradient(ellipse 90% 55% at 88% 38%, rgba(196, 120, 106, 0.72) 0%, transparent 58%),
+          radial-gradient(ellipse 80% 50% at 12% 72%, rgba(74, 109, 136, 0.58) 0%, transparent 55%),
+          linear-gradient(180deg, #1c152c 0%, #6a3a4c 28%, #c4786a 48%, #d4a574 62%, #5a7a92 86%, #24384a 100%);
       }
 
-      .preview-inner {
-        flex: 1;
+      .sc-grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.16;
+        background-image:
+          radial-gradient(rgba(243, 230, 216, 0.85) 0.65px, transparent 0.65px),
+          radial-gradient(rgba(28, 20, 44, 0.9) 0.65px, transparent 0.65px);
+        background-size: 5px 5px, 7px 7px;
+        background-position: 0 0, 2px 3px;
+      }
+
+      .sc-vignette {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 58% 64% at 57% 46%, rgba(14, 10, 18, 0.22) 0%, transparent 70%),
+          radial-gradient(ellipse at center, transparent 40%, rgba(8, 6, 14, 0.36) 100%);
+      }
+
+      .sc-frame {
+        position: absolute;
+        inset: 8px 8px 60px 8px;
+        border: 1px solid rgba(243, 230, 216, 0.48);
+        border-radius: 8px;
+        pointer-events: none;
+        z-index: 3;
+        box-shadow: 0 0 0 1px rgba(12, 10, 18, 0.32) inset;
+      }
+
+      .sc-bleed {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-color: rgba(243, 230, 216, 0.4);
+        border-style: solid;
+        z-index: 3;
+      }
+      .sc-bleed.tl { top: 5px; left: 5px; border-width: 1px 0 0 1px; }
+      .sc-bleed.tr { top: 5px; right: 5px; border-width: 1px 1px 0 0; }
+      .sc-bleed.bl { bottom: 58px; left: 5px; border-width: 0 0 1px 1px; }
+      .sc-bleed.br { bottom: 58px; right: 5px; border-width: 0 1px 1px 0; }
+
+      .sc-poster {
+        position: relative;
+        z-index: 4;
         display: grid;
-        grid-template-columns: 28px 1fr;
-        gap: 8px;
-        padding: 24px 18px 16px 10px;
-        background: radial-gradient(ellipse at center, transparent 35%, rgba(8, 6, 14, 0.32) 100%);
-        overflow: hidden;
+        grid-template-columns: 12px 32px 1fr 12px;
+        height: 100%;
+        padding-bottom: 56px;
       }
 
-      .mock-spine {
+      .sc-spine {
+        grid-column: 2;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 14px;
-        padding-top: 6px;
+        gap: 12px;
+        padding: 18px 0 10px;
+        overflow: hidden;
       }
 
-      .mock-spine span {
+      .sc-spine-pair {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
+      .sc-spine-en {
         writing-mode: vertical-rl;
         transform: rotate(180deg);
         font-family: var(--sans);
         font-size: 7.5px;
+        font-weight: 500;
         letter-spacing: 0.2em;
         text-transform: uppercase;
-        color: rgba(243, 230, 216, 0.72);
+        color: rgba(243, 230, 216, 0.64);
+        line-height: 1;
       }
 
-      .mock-spine .rule {
+      .sc-spine-cn {
+        writing-mode: vertical-rl;
+        text-orientation: upright;
+        font-family: var(--cn);
+        font-size: 9px;
+        letter-spacing: 0.34em;
+        color: #f3e6d8;
+        line-height: 1;
+      }
+
+      .sc-spine-rule {
         width: 1px;
-        height: 22px;
-        background: var(--line-strong);
-        transform: none;
+        height: 20px;
+        background: rgba(243, 230, 216, 0.3);
+        flex: 0 0 auto;
       }
 
-      .mock-pill {
-        display: inline-block;
-        padding: 4px 9px;
-        border: 1px solid var(--line-strong);
+      .sc-content {
+        grid-column: 3;
+        padding: 16px 12px 10px 8px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .sc-row-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .sc-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid rgba(243, 230, 216, 0.5);
         border-radius: 999px;
+        padding: 4px 8px 3px;
         font-family: var(--sans);
-        font-size: 7px;
+        font-size: 6.5px;
+        font-weight: 500;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        margin-bottom: 16px;
+        color: #f3e6d8;
+        line-height: 1.1;
       }
 
-      .mock-title {
+      .sc-pill .sep { opacity: 0.45; }
+
+      .sc-heart {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+        color: #f3e6d8;
+      }
+
+      .sc-title {
         margin: 0;
-        font-size: 1.95rem;
+        font-weight: 400;
+        font-size: 1.72rem;
         line-height: 0.96;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.03em;
         text-transform: uppercase;
       }
 
-      .mock-cn {
-        margin: 8px 0 4px;
+      .sc-title-cn {
+        margin: 6px 0 0;
         font-family: var(--cn);
-        font-size: 1rem;
+        font-size: 0.9rem;
         letter-spacing: 0.18em;
+        color: #f3e6d8;
       }
 
-      .mock-author {
-        margin: 0 0 16px;
+      .sc-author {
+        margin: 5px 0 0;
         font-family: var(--sans);
-        font-size: 9px;
-        color: var(--ink-dim);
+        font-size: 8px;
+        letter-spacing: 0.06em;
+        color: rgba(243, 230, 216, 0.66);
       }
 
-      .mock-orn {
+      .sc-orn {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin: 0 0 16px;
+        margin: 12px 0 10px;
       }
-
-      .mock-orn::before,
-      .mock-orn::after {
+      .sc-orn::before, .sc-orn::after {
         content: "";
         flex: 1;
         height: 1px;
-        background: var(--line-strong);
+        background: rgba(243, 230, 216, 0.3);
       }
-
-      .mock-orn i {
+      .sc-orn span {
         width: 4px;
         height: 4px;
         border-radius: 50%;
-        background: var(--ink-dim);
+        background: rgba(243, 230, 216, 0.65);
       }
 
-      .mock-quote {
-        margin: 0 0 12px;
+      .sc-quote {
+        margin: 0 0 6px;
         font-style: italic;
-        font-size: 1.14rem;
-        line-height: 1.38;
+        font-size: 1.06rem;
+        line-height: 1.3;
+        color: #f3e6d8;
       }
 
-      .mock-quote-cn {
-        margin: 0 0 18px;
+      .sc-quote-cn {
+        margin: 0 0 12px;
         font-family: var(--cn);
-        font-size: 0.88rem;
-        color: rgba(243, 230, 216, 0.82);
-        line-height: 1.55;
+        font-size: 0.84rem;
+        line-height: 1.48;
+        color: rgba(243, 230, 216, 0.72);
       }
 
-      .mock-section-kicker {
+      .sc-section-label {
         margin: 0 0 6px;
         font-family: var(--sans);
-        font-size: 8.5px;
+        font-size: 11px;
         font-weight: 600;
-        letter-spacing: 0.18em;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
-        color: var(--ink);
+        color: #f3e6d8;
       }
 
-      .mock-thesis {
-        margin: 0;
-        font-size: 0.84rem;
-        line-height: 1.5;
-        color: rgba(243, 230, 216, 0.78);
+      .sc-thesis {
+        margin: 0 0 7px;
+        font-size: 0.78rem;
+        line-height: 1.48;
+        color: #f3e6d8;
       }
 
-      .mock-dock {
+      .sc-thesis-cn {
+        margin: 0 0 12px;
+        font-family: var(--cn);
+        font-size: 0.74rem;
+        line-height: 1.56;
+        color: rgba(243, 230, 216, 0.72);
+      }
+
+      .sc-chapter-head {
+        margin: 0 0 6px;
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f3e6d8;
+      }
+
+      .sc-principle {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        padding: 12px 8px 14px;
-        background: rgba(14, 10, 20, 0.88);
-        border-top: 1px solid var(--line);
+        grid-template-columns: 20px 1fr;
+        gap: 2px 6px;
+      }
+
+      .sc-principle .num {
+        font-size: 0.95rem;
+        line-height: 1;
+        color: #f3e6d8;
+      }
+
+      .sc-principle h4 {
+        margin: 0;
         font-family: var(--sans);
         font-size: 7.5px;
-        text-align: center;
-        color: var(--ink-faint);
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
       }
 
-      .mock-dock span:first-child {
-        color: var(--ink);
-        text-decoration: underline;
-        text-underline-offset: 4px;
+      .sc-principle p {
+        grid-column: 2;
+        margin: 2px 0 0;
+        font-size: 0.74rem;
+        line-height: 1.4;
+        color: rgba(243, 230, 216, 0.76);
+      }
+
+      .sc-dock {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 6;
+        height: 56px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        padding: 4px 6px 8px;
+        background: linear-gradient(180deg, rgba(16, 12, 24, 0.4) 0%, rgba(14, 10, 20, 0.88) 45%, rgba(12, 9, 18, 0.96) 100%);
+        border-top: 1px solid rgba(243, 230, 216, 0.26);
+      }
+
+      .sc-dock-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        color: rgba(243, 230, 216, 0.58);
+      }
+
+      .sc-dock-item svg {
+        width: 17px;
+        height: 17px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.45;
+      }
+
+      .sc-dock-item span {
+        font-family: var(--sans);
+        font-size: 7px;
+        letter-spacing: 0.03em;
+      }
+
+      .sc-dock-item.active {
+        color: #f3e6d8;
+      }
+
+      .sc-dock-item.active span {
+        border-bottom: 1px solid #f3e6d8;
+        padding-bottom: 1px;
       }
 
       /* 4-part anatomy */
@@ -367,6 +600,7 @@
       }
 
       .step-num {
+        font-family: var(--serif);
         font-size: 1.4rem;
         line-height: 1;
         color: var(--pollen-soft);
@@ -416,6 +650,8 @@
         font-size: 0.9rem;
         color: var(--ink-dim);
       }
+
+      html[lang="zh-Hant"] .theme-sample { font-style: normal; }
 
       /* Pricing */
       .tiers {
@@ -468,6 +704,7 @@
 
       .price {
         margin: 0 0 4px;
+        font-family: var(--serif);
         font-size: 2.15rem;
         line-height: 1.05;
         letter-spacing: -0.03em;
@@ -644,195 +881,249 @@
     <!-- Shown automatically when opened from a desktop/laptop computer browser -->
     <div class="desktop-gate" id="desktop-gate" hidden>
       <div class="desktop-card">
-        <p class="eyebrow" style="margin-bottom:6px;">Phone-First Sanctuary</p>
-        <h2>Open Love Brain on your phone.</h2>
-        <p>Love Brain is designed specifically for iPhone and Android. Open the link below in Safari or Chrome on your mobile device to install the app.</p>
+        <p class="eyebrow" style="margin-bottom:6px;" data-i18n="deskEyebrow">Phone-First Sanctuary</p>
+        <h2 data-i18n="deskTitle">Open Love Brain on your phone.</h2>
+        <p data-i18n="deskBody">Love Brain is designed specifically for iPhone and Android. Open the link below in Safari or Chrome on your mobile device to install the app.</p>
         <div class="url-box" id="mobile-url">https://lovebrainapp.havengrouphk.com/download</div>
-        <button type="button" class="btn" id="copy-mobile-link">Copy Link for Your Phone</button>
-        <button type="button" class="desktop-skip" id="desktop-preview-btn">Preview mobile page on computer anyway</button>
+        <button type="button" class="btn" id="copy-mobile-link" data-i18n="deskCopy">Copy Link for Your Phone</button>
+        <button type="button" class="desktop-skip" id="desktop-preview-btn" data-i18n="deskSkip">Preview mobile page on computer anyway</button>
       </div>
     </div>
 
     <div class="phone-shell">
       <header class="topbar">
         <a href="#" class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 128 128" fill="none">
-              <path d="M64 88s-20-12.5-20-26.5c0-7.2 5.6-12.8 12.4-12.8 3.9 0 7.6 2.1 7.6 5.6 0-3.5 3.7-5.6 7.6-5.6 6.8 0 12.4 5.6 12.4 12.8C84 75.5 64 88 64 88z" stroke="#e0b464" stroke-width="7" stroke-linejoin="round" fill="#c4786a" fill-opacity="0.35"/>
-            </svg>
-          </span>
+          <img class="brand-logo" src="data:image/jpeg;base64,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" alt="Love Brain logo" />
           Love Brain
         </a>
-        <a class="mini-cta" href="https://lovebrainapp.havengrouphk.com/download">Download</a>
+        <div class="top-right">
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" data-lang="tc" aria-pressed="false">繁</button>
+          </div>
+          <a class="mini-cta" href="https://lovebrainapp.havengrouphk.com/download" data-i18n="topDownload">Download</a>
+        </div>
       </header>
 
       <main>
         <section>
-          <p class="eyebrow">Bilingual · EN + 繁 / 简 · Phone App</p>
-          <h1>One relationship book a day. <em>Six minutes</em> of quiet clarity.</h1>
-          <p class="lead">
-            Love Brain distills 250+ foundational books on attachment, communication, intimacy, boundaries, and repair into calm daily reads in English and Chinese.
+          <p class="eyebrow" data-i18n="heroEyebrow">Bilingual · EN + 繁 / 简 · Phone App</p>
+          <h1 data-i18n-html="heroTitle">One relationship book a day. <em>Six minutes</em> of quiet clarity.</h1>
+          <p class="lead" data-i18n="heroLead">
+            Love Brain distills hundreds of foundational books on attachment, communication, intimacy, boundaries, and repair into calm daily reads in English and Chinese.
           </p>
-          <a class="btn" href="https://lovebrainapp.havengrouphk.com/download">Download Love Brain — Free</a>
-          <p class="micro">Installs on iPhone &amp; Android in 10 seconds · Free daily books stay yours forever</p>
+          <a class="btn" href="https://lovebrainapp.havengrouphk.com/download" data-i18n="heroCta">Download Love Brain — Free</a>
+          <p class="micro" data-i18n="heroMicro">Installs on iPhone &amp; Android in 10 seconds · Free daily books stay yours forever</p>
 
-          <div class="preview-card" aria-label="Love Brain app preview">
-            <div class="preview-inner">
-              <div class="mock-spine" aria-hidden="true">
-                <span>DURATION: 6 MIN</span>
-                <span class="rule"></span>
-                <span>THEME: SECURE BASE</span>
+          <!-- Faux Screencap matching the real Love Brain app UI -->
+          <div class="screencap-wrap" aria-label="Love Brain app screen preview">
+            <div class="app-screencap">
+              <div class="sc-field" aria-hidden="true"></div>
+              <div class="sc-grain" aria-hidden="true"></div>
+              <div class="sc-vignette" aria-hidden="true"></div>
+              <div class="sc-frame" aria-hidden="true"></div>
+              <span class="sc-bleed tl" aria-hidden="true"></span>
+              <span class="sc-bleed tr" aria-hidden="true"></span>
+              <span class="sc-bleed bl" aria-hidden="true"></span>
+              <span class="sc-bleed br" aria-hidden="true"></span>
+
+              <div class="sc-poster">
+                <aside class="sc-spine" aria-hidden="true">
+                  <div class="sc-spine-pair">
+                    <span class="sc-spine-en">DURATION: 6 MIN</span>
+                    <span class="sc-spine-cn">時間：6分鐘</span>
+                  </div>
+                  <span class="sc-spine-rule"></span>
+                  <div class="sc-spine-pair">
+                    <span class="sc-spine-en">THEME: SECURE BASE</span>
+                    <span class="sc-spine-cn">主題：安全基地</span>
+                  </div>
+                </aside>
+
+                <div class="sc-content">
+                  <div class="sc-row-top">
+                    <span class="sc-pill">DAILY READ <span class="sep">|</span> ATTACHMENT &amp; BONDING SCIENCE</span>
+                    <svg class="sc-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                      <path d="M12 20.4S4.8 15.2 4.8 9.7A4.35 4.35 0 0 1 9.2 5.4c1.5 0 2.7.8 2.8 2 .2-1.2 1.4-2 2.8-2a4.35 4.35 0 0 1 4.4 4.3c0 5.5-7.2 10.7-7.2 10.7z"/>
+                    </svg>
+                  </div>
+
+                  <p class="sc-title">ATTACHED</p>
+                  <p class="sc-title-cn">依附</p>
+                  <p class="sc-author">Amir Levine &amp; Rachel Heller (2010)</p>
+
+                  <div class="sc-orn" aria-hidden="true"><span></span></div>
+
+                  <p class="sc-quote">“The need to be in a close relationship is embedded in our genes.”</p>
+                  <p class="sc-quote-cn">「建立親密關係的需求，早已深深烙印在我們的基因裡。」</p>
+
+                  <p class="sc-section-label">Core thesis</p>
+                  <p class="sc-thesis">Modern culture often glorifies radical self-sufficiency, treating emotional reliance as weakness. Attachment theory shows adults mirror infants in how they seek closeness, dividing into secure, anxious, and avoidant styles.</p>
+                  <p class="sc-thesis-cn">現代文化常推崇極致的獨立自主，將情感依賴視為軟弱。依附理論指出，當伴侶看清這些生理本能的互動模式，便能建立穩固的安全基地。</p>
+
+                  <p class="sc-chapter-head">02 Chapter summary</p>
+                  <div class="sc-principle">
+                    <span class="num">01</span>
+                    <h4>The Dependency Paradox</h4>
+                    <p>When people feel reliably supported by a partner, they explore the world more boldly.</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <span class="mock-pill">DAILY READ | ATTACHMENT</span>
-                <p class="mock-title">ATTACHED</p>
-                <p class="mock-cn">依附</p>
-                <p class="mock-author">Amir Levine &amp; Rachel Heller (2010)</p>
-                <div class="mock-orn" aria-hidden="true"><i></i></div>
-                <p class="mock-quote">“The need to be in a close relationship is embedded in our genes.”</p>
-                <p class="mock-quote-cn">「建立親密關係的需求，早已深深烙印在我們的基因裡。」</p>
-                <p class="mock-section-kicker">Core Thesis</p>
-                <p class="mock-thesis">Romantic dependency is not a personal flaw to outgrow, but an evolutionary survival mechanism wired into the human brain.</p>
+
+              <div class="sc-dock" aria-hidden="true">
+                <div class="sc-dock-item active">
+                  <svg viewBox="0 0 24 24"><path d="M4 5.5h7.5A3.5 3.5 0 0 1 15 9v10.5H7.5A3.5 3.5 0 0 0 4 16V5.5z"/><path d="M20 5.5h-7.5A3.5 3.5 0 0 0 9 9v10.5h7.5A3.5 3.5 0 0 1 20 16V5.5z"/></svg>
+                  <span>Read</span>
+                </div>
+                <div class="sc-dock-item">
+                  <svg viewBox="0 0 24 24"><path d="M6 4.5h9.2a2.3 2.3 0 0 1 2.3 2.3V20l-5.4-2.4L6.7 20V6.8A2.3 2.3 0 0 1 9 4.5"/></svg>
+                  <span>Library</span>
+                </div>
+                <div class="sc-dock-item">
+                  <svg viewBox="0 0 24 24"><path d="M12 20.4S4.8 15.2 4.8 9.7A4.35 4.35 0 0 1 9.2 5.4c1.5 0 2.7.8 2.8 2 .2-1.2 1.4-2 2.8-2a4.35 4.35 0 0 1 4.4 4.3c0 5.5-7.2 10.7-7.2 10.7z"/></svg>
+                  <span>Favourites</span>
+                </div>
+                <div class="sc-dock-item">
+                  <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="1.2"/><path d="M4 10h16M8 4v4M16 4v4"/></svg>
+                  <span>Calendar</span>
+                </div>
+                <div class="sc-dock-item">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.1"/><path d="M6.2 19c1.4-2.6 3.4-3.9 5.8-3.9s4.4 1.3 5.8 3.9"/></svg>
+                  <span>You</span>
+                </div>
               </div>
-            </div>
-            <div class="mock-dock" aria-hidden="true">
-              <span>Read</span>
-              <span>Library</span>
-              <span>Favourites</span>
-              <span>Calendar</span>
-              <span>You</span>
             </div>
           </div>
         </section>
 
         <section id="inside">
-          <p class="eyebrow">Every 6-Minute Read</p>
-          <h2>Built for reflection, not scrolling.</h2>
+          <p class="eyebrow" data-i18n="insideEyebrow">Every 6-Minute Read</p>
+          <h2 data-i18n="insideTitle">Built for reflection, not scrolling.</h2>
           <div class="steps">
             <article class="step">
               <div class="step-num">01</div>
-              <h3>Core Thesis</h3>
-              <p>The book’s real argument in clear prose — side-by-side in English and Traditional or Simplified Chinese.</p>
+              <h3 data-i18n="s1Title">Core Thesis</h3>
+              <p data-i18n="s1Body">The book’s real argument in clear prose — side-by-side in English and Traditional or Simplified Chinese.</p>
             </article>
             <article class="step">
               <div class="step-num">02</div>
-              <h3>Chapter Summary</h3>
-              <p>Key ideas with plain-language explanations, plus expandable extra reading whenever you want to go deeper.</p>
+              <h3 data-i18n="s2Title">Chapter Summary</h3>
+              <p data-i18n="s2Body">Key ideas with plain-language explanations, plus expandable extra reading whenever you want to go deeper.</p>
             </article>
             <article class="step">
               <div class="step-num">03</div>
-              <h3>Eastern Resonance</h3>
-              <p>Classical Eastern philosophy and poetry paired with modern relationship psychology.</p>
+              <h3 data-i18n="s3Title">Eastern Resonance</h3>
+              <p data-i18n="s3Body">Classical Eastern philosophy and poetry paired with modern relationship psychology.</p>
             </article>
             <article class="step">
               <div class="step-num">04</div>
-              <h3>Behavior Practice</h3>
-              <p>One grounded daily practice and a private reflection line synced to your account.</p>
+              <h3 data-i18n="s4Title">Behavior Practice</h3>
+              <p data-i18n="s4Body">One grounded daily practice and a private reflection line synced to your account.</p>
             </article>
           </div>
         </section>
 
         <section id="canon">
-          <p class="eyebrow">250+ Canonical Volumes</p>
-          <h2>Ten themes for every season of love.</h2>
+          <p class="eyebrow" data-i18n="canonEyebrow">250+ Canonical Volumes</p>
+          <h2 data-i18n="canonTitle">Ten themes for every season of love.</h2>
           <div class="themes">
             <div class="theme-row">
-              <span class="theme-name">01 · Attachment &amp; Bonding Science</span>
-              <span class="theme-sample">Attached · Hold Me Tight · Polysecure</span>
+              <span class="theme-name" data-i18n="t1">01 · Attachment &amp; Bonding Science</span>
+              <span class="theme-sample" data-i18n="t1s">Attached · Hold Me Tight · Polysecure</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">02 · Communication, Conflict &amp; Repair</span>
-              <span class="theme-sample">Nonviolent Communication · Fight Right</span>
+              <span class="theme-name" data-i18n="t2">02 · Communication, Conflict &amp; Repair</span>
+              <span class="theme-sample" data-i18n="t2s">Nonviolent Communication · Fight Right</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">03 · Sex, Desire &amp; Eroticism</span>
-              <span class="theme-sample">Mating in Captivity · Come As You Are</span>
+              <span class="theme-name" data-i18n="t3">03 · Sex, Desire &amp; Eroticism</span>
+              <span class="theme-sample" data-i18n="t3s">Mating in Captivity · Come As You Are</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">04 · Boundaries &amp; Selfhood</span>
-              <span class="theme-sample">Set Boundaries, Find Peace · Codependent No More</span>
+              <span class="theme-name" data-i18n="t4">04 · Boundaries &amp; Selfhood</span>
+              <span class="theme-sample" data-i18n="t4s">Set Boundaries, Find Peace · Codependent No More</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">05 · Trauma &amp; Emotional Safety</span>
-              <span class="theme-sample">The Body Keeps the Score</span>
+              <span class="theme-name" data-i18n="t5">05 · Trauma &amp; Emotional Safety</span>
+              <span class="theme-sample" data-i18n="t5s">The Body Keeps the Score</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">06 · Long-Term Partnership &amp; Marriage</span>
-              <span class="theme-sample">The Seven Principles for Making Marriage Work</span>
+              <span class="theme-name" data-i18n="t6">06 · Long-Term Partnership &amp; Marriage</span>
+              <span class="theme-sample" data-i18n="t6s">The Seven Principles for Making Marriage Work</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">07 · Infidelity, Trust &amp; Recovery</span>
-              <span class="theme-sample">The State of Affairs · After the Affair</span>
+              <span class="theme-name" data-i18n="t7">07 · Infidelity, Trust &amp; Recovery</span>
+              <span class="theme-sample" data-i18n="t7s">The State of Affairs · After the Affair</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">08 · Heartbreak, Grief &amp; Letting Go</span>
-              <span class="theme-sample">Rebuilding · How to Fix a Broken Heart</span>
+              <span class="theme-name" data-i18n="t8">08 · Heartbreak, Grief &amp; Letting Go</span>
+              <span class="theme-sample" data-i18n="t8s">Rebuilding · How to Fix a Broken Heart</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">09 · Dating &amp; Modern Romance</span>
-              <span class="theme-sample">How to Not Die Alone · Deeper Dating</span>
+              <span class="theme-name" data-i18n="t9">09 · Dating &amp; Modern Romance</span>
+              <span class="theme-sample" data-i18n="t9s">How to Not Die Alone · Deeper Dating</span>
             </div>
             <div class="theme-row">
-              <span class="theme-name">10 · Philosophy &amp; Spirituality of Love</span>
-              <span class="theme-sample">The Art of Loving · All About Love</span>
+              <span class="theme-name" data-i18n="t10">10 · Philosophy &amp; Spirituality of Love</span>
+              <span class="theme-sample" data-i18n="t10s">The Art of Loving · All About Love</span>
             </div>
           </div>
         </section>
 
         <section id="pricing">
-          <p class="eyebrow">Simple Membership</p>
-          <h2>Start free. Keep every daily book you read.</h2>
+          <p class="eyebrow" data-i18n="priceEyebrow">Simple Membership</p>
+          <h2 data-i18n="priceTitle">Start free. Keep every daily book you read.</h2>
           <div class="tiers">
             <article class="tier">
               <div class="tier-head">
-                <span class="tier-label">Free Account</span>
+                <span class="tier-label" data-i18n="freeLabel">Free Account</span>
               </div>
-              <p class="price">HK$0<small>forever</small></p>
-              <p class="price-alt">No credit card needed</p>
-              <p class="tier-desc">Show up one day at a time — every daily book you open stays free in your account forever.</p>
+              <p class="price">HK$0<small data-i18n="freeUnit">forever</small></p>
+              <p class="price-alt" data-i18n="freeAlt">No credit card needed</p>
+              <p class="tier-desc" data-i18n="freeDesc">Show up one day at a time — every daily book you open stays free in your account forever.</p>
               <ul class="tier-list">
-                <li>One curated Daily Read every day</li>
-                <li>Keep every daily book you read forever</li>
-                <li>English + Traditional / Simplified Chinese</li>
-                <li>Private notes &amp; reading calendar synced across phones</li>
+                <li data-i18n="f1">One curated Daily Read every day</li>
+                <li data-i18n="f2">Keep every daily book you read forever</li>
+                <li data-i18n="f3">English + Traditional / Simplified Chinese</li>
+                <li data-i18n="f4">Private notes &amp; reading calendar synced across phones</li>
               </ul>
-              <a class="btn btn-ghost" href="https://lovebrainapp.havengrouphk.com/download">Sign Up Free &amp; Download</a>
+              <a class="btn btn-ghost" href="https://lovebrainapp.havengrouphk.com/download" data-i18n="freeCta">Sign Up Free &amp; Download</a>
             </article>
 
             <article class="tier pro">
               <div class="tier-head">
-                <span class="tier-label">Love Brain Pro</span>
-                <span class="save-tag">Save HK$60 yearly</span>
+                <span class="tier-label" data-i18n="proLabel">Love Brain Pro</span>
+                <span class="save-tag" data-i18n="proSave">Save HK$60 yearly</span>
               </div>
-              <p class="price">HK$30<small>/ month</small></p>
-              <p class="price-alt">Or HK$300 / year — two months free</p>
-              <p class="tier-desc">Unlock the whole library and read whenever you want to, with new books regularly added. Every daily book you read stays free forever.</p>
+              <p class="price">HK$30<small data-i18n="proUnit">/ month</small></p>
+              <p class="price-alt" data-i18n="proAlt">Or HK$300 / year — two months free</p>
+              <p class="tier-desc" data-i18n="proDesc">Unlock the whole library and read whenever you want to, with new books regularly added. Every daily book you read stays free forever.</p>
               <ul class="tier-list">
-                <li>Instant access to all 250+ volumes</li>
-                <li>New books regularly added</li>
-                <li>Full search, filters &amp; saved favourites</li>
-                <li>Secure Stripe billing — cancel anytime</li>
+                <li data-i18n="p1">Instant access to all 250+ volumes</li>
+                <li data-i18n="p2">New books regularly added</li>
+                <li data-i18n="p3">Full search, filters &amp; saved favourites</li>
+                <li data-i18n="p4">Secure Stripe billing — cancel anytime</li>
               </ul>
-              <a class="btn" href="https://lovebrainapp.havengrouphk.com/download">Download &amp; Unlock Pro</a>
+              <a class="btn" href="https://lovebrainapp.havengrouphk.com/download" data-i18n="proCta">Download &amp; Unlock Pro</a>
             </article>
           </div>
         </section>
 
         <section id="faq">
-          <p class="eyebrow">Questions</p>
-          <h2>Good to know.</h2>
+          <p class="eyebrow" data-i18n="faqEyebrow">Questions</p>
+          <h2 data-i18n="faqTitle">Good to know.</h2>
           <div class="faq-list">
             <details class="faq" open>
-              <summary>How do I save the app to my phone?</summary>
-              <p>Tap Download to open our install page in Safari (iPhone) or Chrome (Android). Step-by-step instructions pop up automatically and it takes under 10 seconds.</p>
+              <summary data-i18n="q1">How do I save the app to my phone?</summary>
+              <p data-i18n="a1">Tap Download to open our install page in Safari (iPhone) or Chrome (Android). Step-by-step instructions pop up automatically and it takes under 10 seconds.</p>
             </details>
             <details class="faq">
-              <summary>Do free daily books really stay free forever?</summary>
-              <p>Yes. Every daily book you read stays unlocked in your free account permanently — even if you switch phones.</p>
+              <summary data-i18n="q2">Do free daily books really stay free forever?</summary>
+              <p data-i18n="a2">Yes. Every daily book you read stays unlocked in your free account permanently — even if you switch phones.</p>
             </details>
             <details class="faq">
-              <summary>Can I cancel Love Brain Pro anytime?</summary>
-              <p>Yes. Billing is handled securely by Stripe and you can cancel or switch between monthly and yearly right from your profile page.</p>
+              <summary data-i18n="q3">Can I cancel Love Brain Pro anytime?</summary>
+              <p data-i18n="a3">Yes. Billing is handled securely by Stripe and you can cancel or switch between monthly and yearly right from your profile page.</p>
             </details>
           </div>
         </section>
@@ -840,20 +1131,205 @@
 
       <footer>
         <div class="footer-links">
-          <a href="https://lovebrainapp.havengrouphk.com/download">Download App</a>
-          <a href="https://lovebrainapp.havengrouphk.com/#/legal">Privacy &amp; Terms</a>
+          <a href="https://lovebrainapp.havengrouphk.com/download" data-i18n="footDownload">Download App</a>
+          <a href="https://lovebrainapp.havengrouphk.com/#/legal" data-i18n="footLegal">Privacy &amp; Terms</a>
           <a href="mailto:support@havengrouphk.com">support@havengrouphk.com</a>
         </div>
-        <p style="margin:0;line-height:1.55;">Love Brain is a reading sanctuary, not therapy. Nothing here is a diagnosis, a couple’s program, or a substitute for care.</p>
+        <p style="margin:0;line-height:1.55;" data-i18n="footNote">Love Brain is a reading sanctuary, not therapy. Nothing here is a diagnosis, a couple’s program, or a substitute for care.</p>
       </footer>
 
       <div class="sticky-bar">
-        <a class="btn" href="https://lovebrainapp.havengrouphk.com/download">Download Love Brain — Free</a>
+        <a class="btn" href="https://lovebrainapp.havengrouphk.com/download" data-i18n="stickyCta">Download Love Brain — Free</a>
       </div>
     </div>
 
     <script>
       (function () {
+        var I18N = {
+          en: {
+            deskEyebrow: "Phone-First Sanctuary",
+            deskTitle: "Open Love Brain on your phone.",
+            deskBody: "Love Brain is designed specifically for iPhone and Android. Open the link below in Safari or Chrome on your mobile device to install the app.",
+            deskCopy: "Copy Link for Your Phone",
+            deskCopied: "Link Copied — Open on Your Phone",
+            deskSkip: "Preview mobile page on computer anyway",
+            topDownload: "Download",
+            heroEyebrow: "Bilingual · EN + 繁 / 简 · Phone App",
+            heroTitle: "One relationship book a day. <em>Six minutes</em> of quiet clarity.",
+            heroLead: "Love Brain distills hundreds of foundational books on attachment, communication, intimacy, boundaries, and repair into calm daily reads in English and Chinese.",
+            heroCta: "Download Love Brain — Free",
+            heroMicro: "Installs on iPhone & Android in 10 seconds · Free daily books stay yours forever",
+            insideEyebrow: "Every 6-Minute Read",
+            insideTitle: "Built for reflection, not scrolling.",
+            s1Title: "Core Thesis",
+            s1Body: "The book’s real argument in clear prose — side-by-side in English and Traditional or Simplified Chinese.",
+            s2Title: "Chapter Summary",
+            s2Body: "Key ideas with plain-language explanations, plus expandable extra reading whenever you want to go deeper.",
+            s3Title: "Eastern Resonance",
+            s3Body: "Classical Eastern philosophy and poetry paired with modern relationship psychology.",
+            s4Title: "Behavior Practice",
+            s4Body: "One grounded daily practice and a private reflection line synced to your account.",
+            canonEyebrow: "250+ Canonical Volumes",
+            canonTitle: "Ten themes for every season of love.",
+            t1: "01 · Attachment & Bonding Science",
+            t1s: "Attached · Hold Me Tight · Polysecure",
+            t2: "02 · Communication, Conflict & Repair",
+            t2s: "Nonviolent Communication · Fight Right",
+            t3: "03 · Sex, Desire & Eroticism",
+            t3s: "Mating in Captivity · Come As You Are",
+            t4: "04 · Boundaries & Selfhood",
+            t4s: "Set Boundaries, Find Peace · Codependent No More",
+            t5: "05 · Trauma & Emotional Safety",
+            t5s: "The Body Keeps the Score",
+            t6: "06 · Long-Term Partnership & Marriage",
+            t6s: "The Seven Principles for Making Marriage Work",
+            t7: "07 · Infidelity, Trust & Recovery",
+            t7s: "The State of Affairs · After the Affair",
+            t8: "08 · Heartbreak, Grief & Letting Go",
+            t8s: "Rebuilding · How to Fix a Broken Heart",
+            t9: "09 · Dating & Modern Romance",
+            t9s: "How to Not Die Alone · Deeper Dating",
+            t10: "10 · Philosophy & Spirituality of Love",
+            t10s: "The Art of Loving · All About Love",
+            priceEyebrow: "Simple Membership",
+            priceTitle: "Start free. Keep every daily book you read.",
+            freeLabel: "Free Account",
+            freeUnit: "forever",
+            freeAlt: "No credit card needed",
+            freeDesc: "Show up one day at a time — every daily book you open stays free in your account forever.",
+            f1: "One curated Daily Read every day",
+            f2: "Keep every daily book you read forever",
+            f3: "English + Traditional / Simplified Chinese",
+            f4: "Private notes & reading calendar synced across phones",
+            freeCta: "Sign Up Free & Download",
+            proLabel: "Love Brain Pro",
+            proSave: "Save HK$60 yearly",
+            proUnit: "/ month",
+            proAlt: "Or HK$300 / year — two months free",
+            proDesc: "Unlock the whole library and read whenever you want to, with new books regularly added. Every daily book you read stays free forever.",
+            p1: "Instant access to all 250+ volumes",
+            p2: "New books regularly added",
+            p3: "Full search, filters & saved favourites",
+            p4: "Secure Stripe billing — cancel anytime",
+            proCta: "Download & Unlock Pro",
+            faqEyebrow: "Questions",
+            faqTitle: "Good to know.",
+            q1: "How do I save the app to my phone?",
+            a1: "Tap Download to open our install page in Safari (iPhone) or Chrome (Android). Step-by-step instructions pop up automatically and it takes under 10 seconds.",
+            q2: "Do free daily books really stay free forever?",
+            a2: "Yes. Every daily book you read stays unlocked in your free account permanently — even if you switch phones.",
+            q3: "Can I cancel Love Brain Pro anytime?",
+            a3: "Yes. Billing is handled securely by Stripe and you can cancel or switch between monthly and yearly right from your profile page.",
+            footDownload: "Download App",
+            footLegal: "Privacy & Terms",
+            footNote: "Love Brain is a reading sanctuary, not therapy. Nothing here is a diagnosis, a couple’s program, or a substitute for care.",
+            stickyCta: "Download Love Brain — Free"
+          },
+          tc: {
+            deskEyebrow: "專為手機而設的閱讀空間",
+            deskTitle: "請用手機開啟 Love Brain。",
+            deskBody: "Love Brain 專為 iPhone 與 Android 手機設計。請複製以下連結，在手機的 Safari 或 Chrome 瀏覽器中開啟並安裝應用程式。",
+            deskCopy: "複製手機下載連結",
+            deskCopied: "已複製連結 — 請在手機開啟",
+            deskSkip: "仍在電腦上預覽手機頁面",
+            topDownload: "下載",
+            heroEyebrow: "中英雙語 · 繁／簡體 · 手機閱讀器",
+            heroTitle: "每天一本親密關係好書，<em>六分鐘</em>的安靜覺察。",
+            heroLead: "Love Brain 精選數百本涵蓋依附理論、溝通修復、親密慾望、界線與自我成長的經典著作，以中英雙語濃縮成每日六分鐘的深度閱讀。",
+            heroCta: "免費下載 Love Brain",
+            heroMicro: "10 秒直接安裝到 iPhone 或 Android 主畫面 · 讀過的每日免費書永久保留",
+            insideEyebrow: "每篇六分鐘的結構",
+            insideTitle: "為沉澱思考而生，而非無止境滑動。",
+            s1Title: "核心論點",
+            s1Body: "以清晰從容的文字直指全書核心，中英雙語並排對照（支援繁體及簡體中文）。",
+            s2Title: "章節精華",
+            s2Body: "提煉關鍵心理學概念並附上淺白解說，想深入探索時可隨時展開延伸重點。",
+            s3Title: "東方共鳴",
+            s3Body: "將西方關係心理學與古典東方哲學詩詞相互映照，帶來更貼近文化底蘊的體悟。",
+            s4Title: "日常練習",
+            s4Body: "每天一個具體可行的小練習與私密反思筆記，自動同步至你的個人閱讀日曆。",
+            canonEyebrow: "250+ 本親密關係經典書庫",
+            canonTitle: "十大主題，陪伴愛的每一個階段。",
+            t1: "01 · 依附理論與親密連結",
+            t1s: "《依附》·《抱緊我》·《多元安全依附》",
+            t2: "02 · 溝通、衝突與修復",
+            t2s: "《非暴力溝通》·《好好吵架》",
+            t3: "03 · 性、慾望與親密感",
+            t3s: "《激情與親密》·《做自己，享性愛》",
+            t4: "04 · 界線、共生依賴與自我",
+            t4s: "《設立界線，找回平靜》·《不再共生依賴》",
+            t5: "05 · 創傷、內在小孩與情緒安全",
+            t5s: "《心靈的傷，身體會記住》",
+            t6: "06 · 長期伴侶與婚姻經營",
+            t6s: "《幸福婚姻的七個法則》",
+            t7: "07 · 背叛、信任與關係重建",
+            t7s: "《外遇的真相》·《外遇之後》",
+            t8: "08 · 心碎、哀傷與放手",
+            t8s: "《重建：當關係結束時》·《如何修復破碎的心》",
+            t9: "09 · 約會、選擇與現代愛情",
+            t9s: "《不再孤老》·《深度約會》",
+            t10: "10 · 愛的哲學、社會學與靈性",
+            t10s: "《愛的藝術》·《關於愛的一切》",
+            priceEyebrow: "簡單透明的會員方案",
+            priceTitle: "免費開始，保留每一本你讀過的每日選書。",
+            freeLabel: "免費帳戶",
+            freeUnit: "永久免費",
+            freeAlt: "無需信用卡",
+            freeDesc: "只要每天靜心閱讀一本，所有你開啟過的每日免費書籍都會永久保留在你的帳戶中。",
+            f1: "每日精選一本關係經典閱讀",
+            f2: "所有讀過的每日免費書永久保留",
+            f3: "支援英文與繁體／簡體中文切換",
+            f4: "私密筆記與閱讀日曆跨裝置同步",
+            freeCta: "免費註冊並下載",
+            proLabel: "Love Brain Pro",
+            proSave: "年付立省 HK$60",
+            proUnit: "／每月",
+            proAlt: "或年付 HK$300 — 享兩個月免費",
+            proDesc: "解鎖整個書庫，隨時隨地自由閱讀，並持續定期上架新書。所有讀過的每日選書依然永久免費保留。",
+            p1: "即時解鎖全部 250+ 本經典書庫",
+            p2: "定期持續新增關係與親密好書",
+            p3: "完整關鍵字搜尋、主題篩選與收藏清單",
+            p4: "Stripe 安全付款 — 隨時可自行取消",
+            proCta: "下載並解鎖 Pro 會員",
+            faqEyebrow: "常見問題",
+            faqTitle: "開始前的小提醒。",
+            q1: "如何把 Love Brain 安裝到手機？",
+            a1: "點擊「下載」後，在 iPhone 的 Safari 或 Android 的 Chrome 開啟下載頁，畫面會自動跳出詳細步驟，10 秒即可加入手機主畫面。",
+            q2: "免費帳戶讀過的書真的永久保留嗎？",
+            a2: "是的。每天開啟的每日選書都會永久保存在你的免費帳戶裡，即使日後更換新手機也不會遺失。",
+            q3: "可以隨時取消 Love Brain Pro 嗎？",
+            a3: "可以。付款由 Stripe 安全處理，你隨時可以在個人頁面中一鍵取消訂閱，或自由切換月付與年付方案。",
+            footDownload: "下載應用程式",
+            footLegal: "私隱與條款",
+            footNote: "Love Brain 是一個靜心閱讀空間，並非心理治療。本站內容不構成任何診斷、伴侶療程或專業醫療建議。",
+            stickyCta: "免費下載 Love Brain"
+          }
+        };
+
+        var currentLang = "en";
+        function applyLang(lang) {
+          currentLang = lang === "tc" ? "tc" : "en";
+          var dict = I18N[currentLang];
+          document.documentElement.lang = currentLang === "tc" ? "zh-Hant" : "en";
+          document.querySelectorAll("[data-i18n]").forEach(function (el) {
+            var key = el.getAttribute("data-i18n");
+            if (dict[key] !== undefined) el.textContent = dict[key];
+          });
+          document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+            var key = el.getAttribute("data-i18n-html");
+            if (dict[key] !== undefined) el.innerHTML = dict[key];
+          });
+          document.querySelectorAll("[data-lang]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === currentLang ? "true" : "false");
+          });
+        }
+
+        document.querySelectorAll("[data-lang]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            applyLang(btn.getAttribute("data-lang"));
+          });
+        });
+
         var isMobile =
           /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent || "") ||
           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -871,10 +1347,8 @@
           copyBtn.addEventListener("click", function () {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(urlText).then(function () {
-                copyBtn.textContent = "Link Copied — Open on Your Phone";
+                copyBtn.textContent = I18N[currentLang].deskCopied;
               });
-            } else {
-              copyBtn.textContent = "Copy the link above on your phone";
             }
           });
         }
