@@ -189,13 +189,20 @@
         color: var(--ink-faint);
       }
 
-      /* Poster preview card */
+      /* Phone-ratio app preview mockup */
       .preview-card {
-        margin-top: 26px;
-        border-radius: 14px;
+        position: relative;
+        width: min(290px, 84%);
+        aspect-ratio: 9 / 19;
+        margin: 28px auto 0;
+        display: flex;
+        flex-direction: column;
+        border-radius: 28px;
         overflow: hidden;
-        border: 1px solid var(--line-strong);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        border: 2px solid var(--line-strong);
+        box-shadow:
+          0 0 0 5px rgba(243, 230, 216, 0.06),
+          0 28px 70px rgba(0, 0, 0, 0.65);
         background:
           radial-gradient(ellipse 115% 65% at 50% -10%, #3a284c 0%, transparent 58%),
           radial-gradient(ellipse 85% 50% at 88% 38%, rgba(196, 120, 106, 0.72) 0%, transparent 58%),
@@ -204,34 +211,36 @@
       }
 
       .preview-inner {
+        flex: 1;
         display: grid;
-        grid-template-columns: 30px 1fr;
+        grid-template-columns: 28px 1fr;
         gap: 8px;
-        padding: 18px 18px 16px 10px;
+        padding: 24px 18px 16px 10px;
         background: radial-gradient(ellipse at center, transparent 35%, rgba(8, 6, 14, 0.32) 100%);
+        overflow: hidden;
       }
 
       .mock-spine {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 12px;
-        padding-top: 4px;
+        gap: 14px;
+        padding-top: 6px;
       }
 
       .mock-spine span {
         writing-mode: vertical-rl;
         transform: rotate(180deg);
         font-family: var(--sans);
-        font-size: 8px;
+        font-size: 7.5px;
         letter-spacing: 0.2em;
         text-transform: uppercase;
-        color: rgba(243, 230, 216, 0.7);
+        color: rgba(243, 230, 216, 0.72);
       }
 
       .mock-spine .rule {
         width: 1px;
-        height: 20px;
+        height: 22px;
         background: var(--line-strong);
         transform: none;
       }
@@ -242,57 +251,96 @@
         border: 1px solid var(--line-strong);
         border-radius: 999px;
         font-family: var(--sans);
-        font-size: 7.5px;
-        letter-spacing: 0.15em;
+        font-size: 7px;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
-        margin-bottom: 14px;
+        margin-bottom: 16px;
       }
 
       .mock-title {
         margin: 0;
-        font-size: 1.85rem;
+        font-size: 1.95rem;
         line-height: 0.96;
         letter-spacing: -0.02em;
         text-transform: uppercase;
       }
 
       .mock-cn {
-        margin: 6px 0 4px;
+        margin: 8px 0 4px;
         font-family: var(--cn);
-        font-size: 0.98rem;
-        letter-spacing: 0.16em;
+        font-size: 1rem;
+        letter-spacing: 0.18em;
       }
 
       .mock-author {
-        margin: 0 0 14px;
+        margin: 0 0 16px;
         font-family: var(--sans);
-        font-size: 9.5px;
+        font-size: 9px;
         color: var(--ink-dim);
       }
 
+      .mock-orn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+
+      .mock-orn::before,
+      .mock-orn::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line-strong);
+      }
+
+      .mock-orn i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--ink-dim);
+      }
+
       .mock-quote {
-        margin: 0 0 10px;
+        margin: 0 0 12px;
         font-style: italic;
-        font-size: 1.12rem;
-        line-height: 1.36;
+        font-size: 1.14rem;
+        line-height: 1.38;
       }
 
       .mock-quote-cn {
-        margin: 0;
+        margin: 0 0 18px;
         font-family: var(--cn);
         font-size: 0.88rem;
         color: rgba(243, 230, 216, 0.82);
+        line-height: 1.55;
+      }
+
+      .mock-section-kicker {
+        margin: 0 0 6px;
+        font-family: var(--sans);
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+
+      .mock-thesis {
+        margin: 0;
+        font-size: 0.84rem;
         line-height: 1.5;
+        color: rgba(243, 230, 216, 0.78);
       }
 
       .mock-dock {
         display: grid;
         grid-template-columns: repeat(5, 1fr);
-        padding: 11px 8px;
-        background: rgba(14, 10, 20, 0.86);
+        padding: 12px 8px 14px;
+        background: rgba(14, 10, 20, 0.88);
         border-top: 1px solid var(--line);
         font-family: var(--sans);
-        font-size: 8px;
+        font-size: 7.5px;
         text-align: center;
         color: var(--ink-faint);
       }
@@ -640,8 +688,11 @@
                 <p class="mock-title">ATTACHED</p>
                 <p class="mock-cn">依附</p>
                 <p class="mock-author">Amir Levine &amp; Rachel Heller (2010)</p>
+                <div class="mock-orn" aria-hidden="true"><i></i></div>
                 <p class="mock-quote">“The need to be in a close relationship is embedded in our genes.”</p>
                 <p class="mock-quote-cn">「建立親密關係的需求，早已深深烙印在我們的基因裡。」</p>
+                <p class="mock-section-kicker">Core Thesis</p>
+                <p class="mock-thesis">Romantic dependency is not a personal flaw to outgrow, but an evolutionary survival mechanism wired into the human brain.</p>
               </div>
             </div>
             <div class="mock-dock" aria-hidden="true">
