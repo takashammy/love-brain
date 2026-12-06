@@ -44,7 +44,7 @@ $ins->execute([
     ':created_at' => $now,
 ]);
 
-$magicUrl = lb_app_url() . '/?magic=' . urlencode($token);
+$magicUrl = lb_app_url() . '/app?magic=' . urlencode($token);
 $cfg = lb_config();
 
 if (!empty($cfg['dev_mode'])) {

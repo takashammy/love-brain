@@ -29,4 +29,5 @@
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
   RewriteRule ^download/?$ download.html [L]
+  RewriteRule ^app/?$ app.html [L]
 </IfModule>

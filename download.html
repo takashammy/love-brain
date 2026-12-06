@@ -12,17 +12,17 @@
       name="description"
       content="Install the Love Brain reading sanctuary app directly to your iPhone or Android home screen."
     />
-    <link rel="manifest" href="./manifest.json?v=0.3.0" />
+    <link rel="manifest" href="./manifest.json?v=0.3.1" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Serif+TC:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <script>
-      /* If opened inside the already-installed PWA, NEVER show the download page or popup — go straight into the app. */
+      /* If opened inside the already-installed PWA, NEVER show /download or the popup — go straight to /app. */
       (function () {
         var isStandalone =
           (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
@@ -30,7 +30,7 @@
           window.navigator.standalone === true ||
           (document.referrer && document.referrer.indexOf("android-app://") === 0);
         if (isStandalone) {
-          window.location.replace("./index.html");
+          window.location.replace("./app");
         }
       })();
     </script>
@@ -44,31 +44,432 @@
         --ink: #f3e6d8;
         --ink-dim: rgba(243, 230, 216, 0.72);
         --ink-faint: rgba(243, 230, 216, 0.48);
-        --line: rgba(243, 230, 216, 0.2);
-        --line-strong: rgba(243, 230, 216, 0.46);
-        --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
-        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        --line: rgba(243, 230, 216, 0.22);
+        --line-strong: rgba(243, 230, 216, 0.48);
+        --serif: "Newsreader", "Iowan Old Style", Georgia, "Noto Serif TC", "Songti TC", serif;
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", system-ui, sans-serif;
+        --cn: "Noto Serif TC", "Songti TC", "PingFang TC", serif;
       }
 
       *, *::before, *::after { box-sizing: border-box; }
       body {
         margin: 0;
         min-height: 100dvh;
-        background:
-          radial-gradient(ellipse 90% 55% at 75% 10%, rgba(196, 120, 106, 0.22) 0%, transparent 58%),
-          radial-gradient(ellipse 80% 50% at 15% 70%, rgba(74, 109, 136, 0.20) 0%, transparent 58%),
-          linear-gradient(180deg, #0b0910 0%, #1a1528 55%, #0d0a14 100%);
+        background: #07060b;
         color: var(--ink);
         font-family: var(--serif);
         -webkit-font-smoothing: antialiased;
-        padding: 28px 20px calc(48px + env(safe-area-inset-bottom));
       }
+
+      html[lang="zh-Hant"] body {
+        font-family: var(--cn);
+      }
+
+      a { color: inherit; text-decoration: none; }
+
+      .phone-shell {
+        width: min(430px, 100%);
+        min-height: 100dvh;
+        margin: 0 auto;
+        background:
+          radial-gradient(ellipse 95% 50% at 80% 10%, rgba(196, 120, 106, 0.24) 0%, transparent 56%),
+          radial-gradient(ellipse 85% 45% at 15% 70%, rgba(74, 109, 136, 0.20) 0%, transparent 56%),
+          linear-gradient(180deg, #0b0910 0%, #1a1528 55%, #0d0a14 100%);
+        padding-bottom: calc(48px + env(safe-area-inset-bottom));
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 16px;
+        background: rgba(11, 9, 16, 0.84);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-family: var(--serif);
+        font-size: 0.96rem;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .brand-logo {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid var(--line-strong);
+        flex: 0 0 auto;
+      }
+
+      .top-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .lang-toggle {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px;
+        background: rgba(20, 15, 32, 0.7);
+      }
+
+      .lang-toggle button {
+        border: none;
+        background: transparent;
+        color: var(--ink-dim);
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        padding: 5px 8px;
+        border-radius: 999px;
+        cursor: pointer;
+        line-height: 1;
+      }
+
+      .lang-toggle button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--dusk);
+      }
+
+      .open-link {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 2px;
+        white-space: nowrap;
+      }
+
+      .open-link:hover { color: var(--ink); border-color: var(--line-strong); }
 
       .page {
-        width: min(430px, 100%);
-        margin: 0 auto;
+        padding: 28px 20px 0;
       }
 
+      .kicker {
+        margin: 0 0 10px;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--pollen-soft);
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: 2.15rem;
+        font-weight: 400;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+      }
+
+      html[lang="zh-Hant"] h1 {
+        font-size: 1.85rem;
+        line-height: 1.25;
+      }
+
+      .lead {
+        margin: 0 0 22px;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: var(--ink-dim);
+      }
+
+      .cta-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 26px;
+      }
+
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 13px 18px;
+        border-radius: 999px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        border: 1px solid var(--ink);
+        background: var(--ink);
+        color: var(--dusk);
+      }
+
+      .btn-ghost {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--line-strong);
+      }
+
+      .installed-banner {
+        margin: 0 0 20px;
+        padding: 13px 15px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: rgba(224, 180, 100, 0.12);
+        font-family: var(--sans);
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--ink);
+      }
+
+      .installed-banner[hidden] { display: none; }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 3px;
+        margin-bottom: 16px;
+        background: rgba(14, 10, 22, 0.6);
+      }
+
+      .tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--ink-dim);
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 9px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      .tab-btn[aria-selected="true"] {
+        background: var(--ink);
+        color: var(--dusk);
+      }
+
+      .guide-card {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 22px 18px;
+        background: rgba(22, 17, 36, 0.68);
+      }
+
+      .guide-card[hidden] { display: none; }
+
+      .guide-card h2 {
+        margin: 0 0 6px;
+        font-size: 1.38rem;
+        font-weight: 400;
+      }
+
+      .guide-sub {
+        margin: 0 0 18px;
+        font-family: var(--sans);
+        font-size: 12px;
+        color: var(--ink-dim);
+      }
+
+      .steps {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .steps li {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        gap: 12px;
+        align-items: start;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+
+      .steps li:first-child { padding-top: 0; border-top: none; }
+
+      .step-n {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid var(--line-strong);
+        display: grid;
+        place-items: center;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pollen-soft);
+      }
+
+      .step-body strong {
+        display: block;
+        font-family: var(--sans);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+        color: var(--ink);
+      }
+
+      .step-body p {
+        margin: 0;
+        font-size: 0.94rem;
+        line-height: 1.5;
+        color: var(--ink-dim);
+      }
+
+      .inline-icon {
+        display: inline-flex;
+        vertical-align: -3px;
+        margin: 0 3px;
+        color: var(--pollen-soft);
+      }
+
+      .note {
+        margin: 22px 0 0;
+        font-family: var(--sans);
+        font-size: 11px;
+        line-height: 1.55;
+        color: var(--ink-faint);
+      }
+
+      /* Auto Install Pop-Up Modal (Browser only — never shown in installed app) */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: grid;
+        place-items: end center;
+        padding: 16px;
+        background: rgba(6, 5, 10, 0.74);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
+      .modal-backdrop[hidden] { display: none; }
+
+      .modal {
+        width: min(410px, 100%);
+        border: 1px solid var(--line-strong);
+        border-radius: 16px;
+        padding: 22px 20px 20px;
+        background: linear-gradient(180deg, #211932 0%, #151022 100%);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .modal-brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .modal-brand img {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid var(--line-strong);
+      }
+
+      .modal-brand h2 {
+        margin: 0;
+        font-size: 1.28rem;
+        font-weight: 400;
+        line-height: 1.15;
+      }
+
+      .modal-brand p {
+        margin: 2px 0 0;
+        font-family: var(--sans);
+        font-size: 11px;
+        color: var(--ink-dim);
+      }
+
+      .close-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink-dim);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+
+      .modal-steps {
+        margin: 12px 0 16px;
+        padding: 13px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(11, 9, 16, 0.45);
+        font-family: var(--sans);
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--ink-dim);
+      }
+
+      .modal-steps ol {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .modal-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .modal-switch {
+        text-align: center;
+        font-family: var(--sans);
+        font-size: 11px;
+        color: var(--ink-dim);
+        background: none;
+        border: none;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        padding: 4px;
+      }
+
+      /* Computer redirect gate */
       .desktop-gate {
         position: fixed;
         inset: 0;
@@ -102,7 +503,7 @@
 
       .desktop-card p {
         margin: 0 0 18px;
-        font-size: 0.98rem;
+        font-size: 0.96rem;
         line-height: 1.55;
         color: var(--ink-dim);
       }
@@ -131,508 +532,162 @@
         cursor: pointer;
       }
 
-      .top-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 34px;
-      }
-
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 1.05rem;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--ink);
-        text-decoration: none;
-      }
-
-      .brand-icon {
-        width: 30px;
-        height: 30px;
-        border-radius: 7px;
-        border: 1px solid var(--line-strong);
-        background: var(--dusk);
-        display: grid;
-        place-items: center;
-      }
-
-      .open-link {
-        font-family: var(--sans);
-        font-size: 10px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--ink-dim);
-        text-decoration: none;
-        border-bottom: 1px solid var(--line);
-        padding-bottom: 2px;
-      }
-
-      .open-link:hover { color: var(--ink); border-color: var(--line-strong); }
-
-      .kicker {
-        margin: 0 0 12px;
-        font-family: var(--sans);
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        color: var(--pollen-soft);
-      }
-
-      h1 {
-        margin: 0 0 14px;
-        font-size: clamp(2rem, 6vw, 2.8rem);
-        font-weight: 400;
-        line-height: 1.08;
-        letter-spacing: -0.02em;
-      }
-
-      .lead {
-        margin: 0 0 26px;
-        font-size: 1.05rem;
-        line-height: 1.6;
-        color: var(--ink-dim);
-      }
-
-      .cta-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 32px;
-      }
-
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 12px 22px;
-        border-radius: 999px;
-        font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.15em;
-        text-transform: uppercase;
-        text-decoration: none;
-        cursor: pointer;
-        border: 1px solid var(--ink);
-        background: var(--ink);
-        color: var(--dusk);
-      }
-
-      .btn:hover { opacity: 0.92; }
-
-      .btn-ghost {
-        background: transparent;
-        color: var(--ink);
-        border-color: var(--line-strong);
-      }
-
-      .btn-ghost:hover { border-color: var(--ink); }
-
-      .installed-banner {
-        margin: 0 0 24px;
-        padding: 14px 16px;
-        border: 1px solid var(--line-strong);
-        border-radius: 10px;
-        background: rgba(224, 180, 100, 0.12);
-        font-family: var(--sans);
-        font-size: 13px;
-        line-height: 1.5;
-        color: var(--ink);
-      }
-
-      .installed-banner[hidden] { display: none; }
-
-      .tabs {
-        display: inline-flex;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        padding: 3px;
-        margin-bottom: 18px;
-        background: rgba(14, 10, 22, 0.55);
-      }
-
-      .tab-btn {
-        border: none;
-        background: transparent;
-        color: var(--ink-dim);
-        font-family: var(--sans);
-        font-size: 10.5px;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        padding: 9px 18px;
-        border-radius: 999px;
-        cursor: pointer;
-      }
-
-      .tab-btn[aria-selected="true"] {
-        background: var(--ink);
-        color: var(--dusk);
-      }
-
-      .guide-card {
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 24px 22px;
-        background: rgba(22, 17, 36, 0.65);
-      }
-
-      .guide-card[hidden] { display: none; }
-
-      .guide-card h2 {
-        margin: 0 0 6px;
-        font-size: 1.45rem;
-        font-weight: 400;
-      }
-
-      .guide-sub {
-        margin: 0 0 20px;
-        font-family: var(--sans);
-        font-size: 12.5px;
-        color: var(--ink-dim);
-      }
-
-      .steps {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-
-      .steps li {
-        display: grid;
-        grid-template-columns: 32px 1fr;
-        gap: 12px;
-        align-items: start;
-        padding-top: 14px;
-        border-top: 1px solid var(--line);
-      }
-
-      .steps li:first-child { padding-top: 0; border-top: none; }
-
-      .step-n {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        border: 1px solid var(--line-strong);
-        display: grid;
-        place-items: center;
-        font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--pollen-soft);
-      }
-
-      .step-body strong {
-        display: block;
-        font-family: var(--sans);
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        margin-bottom: 4px;
-        color: var(--ink);
-      }
-
-      .step-body p {
-        margin: 0;
-        font-size: 0.96rem;
-        line-height: 1.5;
-        color: var(--ink-dim);
-      }
-
-      .inline-icon {
-        display: inline-flex;
-        vertical-align: -3px;
-        margin: 0 3px;
-        color: var(--pollen-soft);
-      }
-
-      .note {
-        margin: 22px 0 0;
-        font-family: var(--sans);
-        font-size: 11.5px;
-        line-height: 1.55;
-        color: var(--ink-faint);
-      }
-
-      /* Auto Install Pop-Up Modal (Browser only — never shown in installed app) */
-      .modal-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        display: grid;
-        place-items: end center;
-        padding: 18px;
-        background: rgba(6, 5, 10, 0.72);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-      }
-
-      .modal-backdrop[hidden] { display: none; }
-
-      .modal {
-        width: min(440px, 100%);
-        border: 1px solid var(--line-strong);
-        border-radius: 16px;
-        padding: 24px 22px 22px;
-        background: linear-gradient(180deg, #211932 0%, #151022 100%);
-        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
-      }
-
-      .modal-head {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 12px;
-      }
-
-      .modal-brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .modal-brand h2 {
-        margin: 0;
-        font-size: 1.35rem;
-        font-weight: 400;
-        line-height: 1.15;
-      }
-
-      .modal-brand p {
-        margin: 2px 0 0;
-        font-family: var(--sans);
-        font-size: 11px;
-        color: var(--ink-dim);
-      }
-
-      .close-btn {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        border: 1px solid var(--line);
-        background: transparent;
-        color: var(--ink-dim);
-        font-size: 18px;
-        line-height: 1;
-        cursor: pointer;
-        display: grid;
-        place-items: center;
-      }
-
-      .close-btn:hover { color: var(--ink); border-color: var(--line-strong); }
-
-      .modal-steps {
-        margin: 14px 0 18px;
-        padding: 14px 14px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: rgba(11, 9, 16, 0.45);
-        font-family: var(--sans);
-        font-size: 12.5px;
-        line-height: 1.55;
-        color: var(--ink-dim);
-      }
-
-      .modal-steps ol {
-        margin: 8px 0 0;
-        padding-left: 18px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .modal-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-
-      .modal-actions .btn { width: 100%; }
-
-      .modal-switch {
-        text-align: center;
-        font-family: var(--sans);
-        font-size: 11px;
-        color: var(--ink-dim);
-        background: none;
-        border: none;
-        cursor: pointer;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        padding: 4px;
-      }
-
       @media (min-width: 600px) {
         .modal-backdrop { place-items: center; }
-        body { padding-top: 48px; }
       }
     </style>
   </head>
   <body>
-    <main class="page">
-      <div class="top-bar">
-        <a class="brand" href="./index.html">
-          <span class="brand-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 128 128" fill="none">
-              <path d="M64 88s-20-12.5-20-26.5c0-7.2 5.6-12.8 12.4-12.8 3.9 0 7.6 2.1 7.6 5.6 0-3.5 3.7-5.6 7.6-5.6 6.8 0 12.4 5.6 12.4 12.8C84 75.5 64 88 64 88z" stroke="#e0b464" stroke-width="7" stroke-linejoin="round" fill="#c4786a" fill-opacity="0.35"/>
-            </svg>
-          </span>
-          Love Brain
-        </a>
-        <a class="open-link" href="./index.html">Open in Browser →</a>
-      </div>
-
-      <p class="kicker">Install the App</p>
-      <h1>Save Love Brain to your phone.</h1>
-      <p class="lead">
-        Love Brain installs straight from your browser — no App Store download needed. Follow the quick steps below for iPhone or Android so it opens full-screen from your home screen.
-      </p>
-
-      <div id="installed-banner" class="installed-banner" hidden>
-        Love Brain is installed on your device. Open it directly from your home screen, or tap below to launch it now.
-      </div>
-
-      <div class="cta-row">
-        <button type="button" class="btn" id="page-install-btn">Install Love Brain</button>
-        <a class="btn btn-ghost" href="./index.html">Already installed? Open App</a>
-      </div>
-
-      <div class="tabs" role="tablist" aria-label="Choose your phone">
-        <button type="button" class="tab-btn" role="tab" id="tab-ios" data-platform="ios" aria-selected="true">Apple (iPhone / iPad)</button>
-        <button type="button" class="tab-btn" role="tab" id="tab-android" data-platform="android" aria-selected="false">Android (Chrome)</button>
-      </div>
-
-      <section class="guide-card" id="panel-ios" role="tabpanel" aria-labelledby="tab-ios">
-        <h2>Install on iPhone or iPad</h2>
-        <p class="guide-sub">Best done in <strong>Safari</strong> (takes about 10 seconds).</p>
-        <ol class="steps">
-          <li>
-            <span class="step-n">1</span>
-            <div class="step-body">
-              <strong>Open this page in Safari</strong>
-              <p>If you tapped this link inside Instagram, WhatsApp, or WeChat, tap the menu in the corner and choose <em>Open in Safari</em> first.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n">2</span>
-            <div class="step-body">
-              <strong>Tap the Share button</strong>
-              <p>
-                Tap the Share icon
-                <span class="inline-icon" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
-                </span>
-                at the bottom of Safari.
-              </p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n">3</span>
-            <div class="step-body">
-              <strong>Tap “Add to Home Screen”</strong>
-              <p>Scroll down the Share sheet, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong> in the top-right corner.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n">4</span>
-            <div class="step-body">
-              <strong>Open Love Brain from your home screen</strong>
-              <p>Tap the Love Brain icon on your phone. Once installed, you’ll go straight into the app and never see this install prompt again.</p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
-      <section class="guide-card" id="panel-android" role="tabpanel" aria-labelledby="tab-android" hidden>
-        <h2>Install on Android</h2>
-        <p class="guide-sub">Best done in <strong>Google Chrome</strong> (takes about 5 seconds).</p>
-        <ol class="steps">
-          <li>
-            <span class="step-n">1</span>
-            <div class="step-body">
-              <strong>Tap “Install Love Brain” above</strong>
-              <p>If Chrome shows the instant install prompt, tap <strong>Install</strong> and Love Brain will appear on your home screen automatically.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n">2</span>
-            <div class="step-body">
-              <strong>Or open Chrome’s menu</strong>
-              <p>
-                If you don’t see the instant button, tap the three-dot menu
-                <span class="inline-icon" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-                </span>
-                in the top-right corner of Chrome.
-              </p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n">3</span>
-            <div class="step-body">
-              <strong>Tap “Install app” or “Add to Home screen”</strong>
-              <p>Confirm by tapping <strong>Install</strong>. The Love Brain icon will be added alongside your other apps.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n">4</span>
-            <div class="step-body">
-              <strong>Open Love Brain from your home screen</strong>
-              <p>Launch Love Brain from your home screen for the full-screen experience — this download page will never pop up inside the installed app.</p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
-      <p class="note">Need help installing? Email <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);text-decoration:none;">support@havengrouphk.com</a>.</p>
-    </main>
-
-    <!-- Shown automatically when opened from a computer browser -->
     <div class="desktop-gate" id="desktop-gate" hidden>
       <div class="desktop-card">
-        <p class="kicker" style="margin-bottom:6px;">Phone App Only</p>
-        <h2>Open this link on your phone.</h2>
-        <p>Love Brain installs to your iPhone or Android home screen. Copy the link below and open it in Safari or Chrome on your phone.</p>
+        <p class="kicker" style="margin-bottom:6px;" data-i18n="deskKicker">Phone App Only</p>
+        <h2 data-i18n="deskTitle">Open this link on your phone.</h2>
+        <p data-i18n="deskBody">Love Brain installs to your iPhone or Android home screen. Copy the link below and open it in Safari or Chrome on your phone.</p>
         <div class="url-box">https://lovebrainapp.havengrouphk.com/download</div>
-        <button type="button" class="btn" id="copy-download-link" style="width:100%;">Copy Link for Your Phone</button>
-        <button type="button" class="desktop-skip" id="desktop-download-skip">Preview mobile install popup anyway</button>
+        <button type="button" class="btn" id="copy-download-link" data-i18n="deskCopy">Copy Link for Your Phone</button>
+        <button type="button" class="desktop-skip" id="desktop-download-skip" data-i18n="deskSkip">Preview mobile install popup anyway</button>
       </div>
     </div>
 
-    <!-- Install Pop-Up (shown automatically on /download in a browser; never shown after app is installed) -->
+    <div class="phone-shell">
+      <header class="topbar">
+        <a class="brand" href="./">
+          <img class="brand-logo" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCACgAKADASIAAhEBAxEB/8QAHQAAAAcBAQEAAAAAAAAAAAAAAgMEBQYHCAEACf/EAD4QAAIBAgUCBQIEBAQFBAMAAAECAwQRAAUGEiExQQcTIlFhFHEjMoGRCBVCoVJiscEkcoLR4RYXM0NT8PH/xAAbAQACAwEBAQAAAAAAAAAAAAADBAIFBgEAB//EACwRAAICAQQCAQIFBQEAAAAAAAECAAMRBBIhMQVBEyJhUXGBocEUFSMyQrH/2gAMAwEAAhEDEQA/APm0psPtjoN+hwC9uBg+GIIA8n6Lfk4usxECHpls3kmYxNtHe2EpAvcnnvbFh5Z4kx0Xh7mGnP5RQSvVTpL9c8INTHtB9Kv2U3uR3sMQNgJCSrKP8rgA/wDnC9buxO5ccxm2tEC7GzmEj8vHH6468m6QtZQT2VQAP0wfBltTV7zDTu4QbnZV9KLe24noBf3wvo8qgqJPIUPPIvqllVtsUa9ySQTx9uTwL4KWAgghMRq9Xm9Yd5krZ3UDezXYAC1yT2AA68AYWLl8NO6qsZrp2BIO7ZDwLmx4LWt8D74X1UlNHA9PRRS09OSqMFnBmqG55K7b244UcDjqecTnR/8ADdr7Wi08tJo3NFo5bsk9cUpN69bgy2uP81rYXa5EGWOBGUpdzhRkyslq6oqDZoqcEBlpwIx9uP8Ae+E0fnGJpVf03Ckh+ST8Xv2xpvJv4FdXTxU75jmeU0DzuqJDTSSVsnPS5iQqL/r+2JzF/ABXCWWozjVVJNMrAvT5dSrPLfoLs8ka82twDhRvIaZeMxxfHaludsxlTy1Cq5Rroou6k3Fr26Hr1weHeqp7IxRo7sY2O5LdyoP9x8Y1XmX8GGQ5vnL5TpnVVdJnKqWlpK/LPLEJH5vMs4KKvF2NwLj3F2yP+B/WOWxpNNXae+oVgREa2Rg46AemMA3+Djn9w07DOYQ+M1SHBWZlgFNNtFWppFZuKiJS3Hf0dD+hGCK2llomMYfzIZAGEkfKyAdD/wCOo74ufVv8MPiPp4yOmmYM2ogx2TZPKlYpA5NlVtwt7bb/ABiv5KLMcrSbLs2ymppYGN3gkp2gdWtYOA4B3D+44wyt6PyhzFH07pw6kfpIltXaQQQfv/qMclheBgH4JAYWIIIIuDxhyzDJamhmKCnaVLBlliDFXX3Htf2PIwCsamnqZfJp/o6Z2/DillMjRfc2Bb9hg27PUDsK9xuW4IsecP8AqDS38iyzKqwZhR1f8whM3k00u+SnsxG2UW9LcXt7EHDPsAAVEO+/LX/0x1i+yz3tyRiBySMGTXABBHMKK8+18CWMk2PXA1Unt6jgSHbICCQw5x3MmqxvMZjsxHJ5Uf74AXuCSbk9/fD3q6toK7PKufLKU0lBLIzwwM28xpfhS3ew4vhmRWlcKASTxZRgyMWAJGIi6hWKg5hsCF0cCwdSGvft0P8AthRR0oq5LFxDGgvJKQTx9vfsB3/fB1NFJl0ytvRZCv5VVZCAQRYjp0PTGgvBH+GPMPFN4aypabINGg+ZLXzwjzqkX5EPY/4d59I56njALtQlC7nPEao0z6hgqDJlWaG8PdT+ItdHlOlctnrHJ3NBA1hGBb8SofhV+CxA446Y0x4f/wAGFJCjPqvUE0+XwsHmo8sIhgncf0tUyEA2Nx6FNut8aCyKl0NoPTq0lGFgyjLZRHDl1K4SGeew9cu0FpWBIJZmJJ7C1sPSw5tn9QZFyyjyyONSIMxzNAzSHqBHG13VR+4xlNR5OyzivgfvNppfD1183cn9pG9Nae03pXKTJpjS600jHy4IcjhQsFFx5klSFL3b/mvYXJF8PiV0OTZlafKswzGtmURzI0U08aXPIHmM1/uR+mHOgotZ0NXI0uocnkAQSLRRU8o6dbtfj5I/bDxSZznByGvmzqGCCrSJnhlhkWRWNuvW4v8APOKRnZzkmaBKkThRxKi8VKvJ8sqVzjKIJMuzeAyUYgiLKkysApKoeVcA8EAbgSLdMWLmlBFQaSpaWalFLXCG8tOQDITbje3Z7dQenTjFc+G1fPrzxoooKyM1xymGWsViQQHX0IzNzwpbdf3A74kPiz4gDTNNXw0sybmuJCvLWHUqbXPF7/bHcniFKDdsEbfBOSbVHidqGrqKhZGpKJIbzp6pOWOyw/MV7E8C9+wwPxXzqDTkM06iaSKFrVI27hbjr3APPPY272xIvDDRS+G2k5s0rGZdQ6hiSqqkuLU8AFwg+SOW+eO2Ku1M03ijruk09Rq7LmDeRUsg6Q3Bkckd7Wt82wYNlifUEFySR1JRpTRlBm2QVGYZ/mNVJJmZE8NDlc/kpSpe8ZkYAkvbkgWtfqecezqiyMwS0tbk9XqKKS0Tw19R9XGRcA3En5eDcNftiWa6zvKNIvHl+VxpSUdHEUit6Fso5/Xg8m5JPXFdZQ2deJVRJV5TEkGVx7qeoqauQLEy/wBQRbEubHmwP3GPK57nPjDDLe5U3iD/AAlRgV9TpmRcmYDc2X1MwnoZF6grIpLwk8cMCAejYzdq7RmodC1ctDmlPU0FVFZ5KSdxJuQ9JIzysidrrfG6Mp0dq2jEKU2fZcc0p3tHtllG+O3/AMdyv5u/2wi15pJPECMad1X9CSVvBsYxVNPLaxenkKhWBNroT9+2LnT65kOH5H7yh1XjEsBavg/tPn9LJDLIxkp1dD+WSICJyOxIF1v8f3wVNQmJDNBJ5sIIu4G0p8MO336HscWh4q+Deb+HVRaoAzPLKk7KfMgjIdy/0Mp5R7CxQ345BIHFf0UccWXz1n1kSzoyxGidW3zIwJJ6W2iwBub8i3xoEsV13KeJlmpZGKOMGNAkBsHUX7Edf1wo/ltR9EtZ5TfSGTyRNb077btv3tzbAq6kjpqhjGxaBwJIyRyVYXH6joftgumP4gV//ibgjEyfYnlXnmN0UbzyJCql2ZrKqjknDnLlZoWVXljpxa55vI4/5RyB97YClb9PTyGlj+mDWjG03ka973b7dhYc4nPgb4T1Xi3rqj0/CwjicNPV1IFxTQJzI5+egA7kj5wSywIpZuAJX1Vl2CLyTLZ/hg8Bcq1rS5jrbUeXipyHLpGjpqEyiOOsqAAxViTxEgIuLksWA7HGwNLQnUldU5XVSRSU2WU8ctfDCdsbzPwkK7bbYkUWCr12/Jwy5TpXTukdN5LksWUb6SGNnoci33D2BZppj/U7n1EkgAWJ7WfswrB4d5VLmuaVFIK3MpIJWp6OLbBBGqEqgYctwwJIAH364xGq1Bvcuf0n0jRaT+mrFajk9mIs5rq/L9X5WDlDR6RpfMkSoggUL5gAVSVA4C3J6WBAw7aR1VTajqMyrI4xURUEhjErtcbiTtQA3PQEk26fcYQaRzxvEnLsyzTPSz5PEwgWGJxsb0li1x2AAA56nDdW5rp/QWRVUlAHgqaqS308bApZVXazFuSbEAWxXHPUuAoA2+4k1fmOf6Qy/OM+Wpp6hGEbTRtNuakjLWJuexFgRyR89oNnPi1mNfkr1JqAuXtI9LDHGb+dIU3A3/ygknvcgd8R/VOoqjVOYwSkiShrVlidJJQqtYMrbiSLDoAOpJ46YZdI6Xkq9FTVElOQ1XOqwGIg32Bkcpwbbidm6xPpbi/SDBVGTHkB6l7aGeLQfhfFXwvEc2zpEqKqb8siwtfyo7+wXnaO7HEKXLKjWHiHlFPJsEEbtV1HncfhxjdyD/iO1f8AqxJaqkzD/wBO5Vl1Hk9TBXZdAkTVMsTbWMa7QFuLr04Zl56+njEA09nkuldYvNWUr031q1FPKKty533uDfvbaOe+4X6Ygr5E4KwckdmW54iarSd5yrpJ+SJ4zYEAkAsPgcfa4xFPCfUMGj8i1BqKshp/r6ys8qB1PMUdiU289yLm3YDEDzP+Z6kjzSKiiY1dZJ9HHHusxJ9bWFjxZVHxc88jCyTQOfZRJCtZlFbHldEqyRU6hBUVkgQXJQ3KKSoHINhbgknE9wHGZH4gBtMVa51jmmus0q8vowJqqqcUSxQkncSQGAPttDXJ6Dn2vM6J4vDvR9Hk0VbHWVHPnPCCoV737825Njb34xRuiczzGi1MuaZjRzZTTGT6FKZUYuis9nbawDFje5JsS1gOgAk8+eSV9bVVdZRyRwwsN0CMTLJc2Qc/lJABueLAnnphsL6i5Ax1H4U27NZDmOfTZbSVMY+lqYgHV5L3KtyNhUWuD16jjDw2SZhV5ZPQ5lVxZvlxIdJKWXbVK4PBjDg2a1+LkEHviutRV75lpmvpGp0ikkiWSF2f0xunqUkk8cAgk+5wql1VUxaNR0aOUwwrIxX1A8qAfm5/bBcHAxAEDnMlgp6LVWU1WUTLO8UaGNmrWLTBVudrcAhl6qbcEexIxi/xL0rPpLU9ZldVa9PIVKoOOTcMD3VhZh97Y13R6vSqqsqqBGy1hC+fVSLYhPVuuB2BHe972HtiO+MXhNHrnTxz+hiNFnOUQHzqZirvVUaAHcoHDMoNx8XB/KMWGkv+J8N0ZT+Q0nzV7l7H/kyLm0YFLl63BcQDhR0u7kf6jCOlh3TorHaOpubcDrh7zVv5zVGWVGhGwCNkXegjUBVHHNgLC+EcmXusTLTulVGBdngJNh/ykAj9saENxiZQ1/VxGSMH+XgoDvE3rf8AwXAsPubHGyP4L9I5hlmhNU58tKIxmmylinlOz/ho2PmvfqAXOzjqV+MY5p6i9l3jygWYo3fobffgY+kuSZLFTaT0fomnmakUJQUtUkbbXaIwB2/dhJz7tfCnlLCtYQe/4hfC1B7jYf8AkSW03kaigzDOYJWkp6ucw3VfyQLa8QHbc17kf4B7Yjseo6DV/iDl9BNTpV0kUDolFKu9WlFgnp/qBF7fIse1+ax1hPldNLp/KYh9RmckaU9HRc2sLKqj7Wub+5Pc4aMzSLw+0zk8CNHLnMIapqJoDfypyzWIcckgAH2444xksZ/WfQkAA5j9mmdZVouLM8sp1SGCuJNZFTqNoI49Pa6/sRx84o7xP1NPCsCt5dZTTBpIiCQHTpdGHKdDcc2IsRg7UmuKqty6nzOR46lnkkSqjeNHMb3uLki9mUm32I7Yruu8QqbNoa7Lq3LI5aGN1bz6QGGohboXVSxXkcEEWNhcg2IIlR7nDaB+clU+nW1plelpcuFTFl+5lzB5gD9PMz8sSOCHjsVPurdMXxnec5T4R6PfOazK0q88rIvwoYyRHCjFmjS4ttUIQzWtuZgO+M/6Go5cs1Rlma6dq5K/LZKVoHWnR0lWIBlIlhJJK3YXI3DuCLYtH+IlarNM7yOtjk25bHE0iyxiyN+HGQknYKy8A2t+YG3ZKzBsCHqMjLLkSI5h45akip4GgrRSmUFo6SmgFOqRnhGYLzfuBe/uecPkufx+MOkqgZiqUurcoT6tZwp/4+nWwkuBzvVDuva5Cjr2pyujzHL89zPMI4/JqhWSQwk2WOMG5L7m4/KVAJ9+OgwZoPX/AP6T1jQV6SpGsMyCeZz6ZlLesAHmxFxwOR98Hej6cp6nKrRu+oYM0lqTU0Pg7pWioMlSOTVVVTJNmeZ+YqtTqVU+UjN+W4AJI5JtzwcVTB4qahkzqjq5tR1kZaQxgL+LAWsbb9rerki9h0wm8Qp888R/FDUceV0czwNWSo007hIfLBIQ3b0D02ta+G8aZptGyR1cl8ykpo/MqYowDBDIB+G6m/qO6w7L14IPAq6hty3ZhWcDlRk+5clNmK+LmnKbOfJii1Vkyu80sZ8uOpp9rbtx4sykKexFweMUoc3yfT3l5TDNWT1EaJMS6bYJZnJLErfcQOApa3F+ObYtfwQQaD8ONX5vmlS70bRspiKWkUBQW68bmJVbf5hf2xQeoMyrqZo8xTKJKSuqPTFPVfiSwKGCrtvYBjwAdtxcm/IxPTDLso6gbjtHUk9dW11bkucyeUaiunpzCsCKFMYkYLvI6L+a46W4va+JxkenKXSulqXKswrt1VNTATU0JHpLjd636D+kAcmwJsL81rk+Zw6f0nV5pW1IhSoljSjp3UyyVZRiXmYf1RiRRYmwYiwJsxwBNc09SNqyVlVLKGcPOiozs3V2sWv3sBixALDA6iG5QcnuWJJSwVDUoo/+AWlCipWGRn3AElXfceQC1z0HNxiZ0WfVNJXRUTp530pjkpJlN0nQuFkA+G3WIPsL4rrTlb51QkrJ+DDT+TLGF5c7Tu472Btc4kOU1qVmhZKyGUzTZO8VSrp3AO17Hutj17244xAjHcmORmZu8XNIP4d+Jud5WqMuX1ErSU/lvxLTSMSliPbpb3W2K/kppaeVwAyywmzEcFCDbn25xpf+LKhp66h03mdFSKkMEPkSPwQFl/EjHuLESDGayVmqWkjBSMkkBj79r40ems+SsMZjtVV8VpURDHSrUtvoh33/AE7ct8bT/UPjr9+uPo5llfSVNTNqdZLmpyymq6R425VG2Fwp7EEqp9v1x82aRhURSLcK0Sl0LnjqLqP05/TGrv4YteVufaNzDS8VSkmcZc7VdFHXgS3gZbPGoPUbrgj2dcR8nUWrDj1F/CXKtprP/X8S1dD+IdBmGuc3+ro5Tmc9Oy5a8JLNu3fiKq8+or0A5IDDEQ1/n0lfTTGpqooXWVj5e68u0gEMUXoL7hzbnDVqSiziokYfypaBLb/OyyMpNATa+/q+23IItxhhTPsrmkWnzmpijq4iQubUwYkj3kQKLn3ZevcHrihCDO4TbFiBgyNvrw0BampogolBjkkq1WfcD1Hlt6bX57kdiDhmrNQ6fpJzImTCaYkXqlq5YIyCefwrtZT9/wBO2Jcun8pz6pZ8uqcmzeT1XValqWQcEXMcgUk9xt/XDPX+HVdlPmVbgeSPzRrGXcj/AAsnPX3vb5wwDWO+IswsI45jvTapyHLacBMproMod45EbLsxJNPMR+ddyEo3UbSbNwR2IvjJdRae8U9H0unp85r5q83WCeemWOpKdVswcqXU3IFxuVmHtipvBrwQfVmcSaizFKvJsjm3baaKztVEH1qtx6YgeCzA2NgLkXFuVOb6Z0UauiyalTLwwZZo8uiWVph/mdzu624F+/GKbVKpbCcmW2mZiuGGBGiXwEizhcjiz7NAlNSCWGUUo2NUkMTGQWFkOwBDcXGwC2DH1ToTSiPHk2laDL1jLWmaET1LD3aWTcb/AGtbth20Z4sx1CVcGbUq5plhULKrTjzlFuPS9iTtuVINwVt3tiAeKPh8mSZnBmcNTLmGmp0LpLCNjeUVJAa/5W4I6dQcLpYc7LI21WTnEHqjxebP1lhij+njjsFhRdnovY8i1mBIPzc4d9H+H1dnP1s1e30WVVGyGSoe7NVbGDbUH9R3qSew2i5GDvDvwrybQmnotZa8eOGkkbfl2XOu6SsHVHZeuwkAherW7DnDXrv+IrNquoqly+igoMqh20yfVwK7Tf5FjPG1bX2DjgXPOOktYdlQ4nchRkyTa41hBV6fj0xomlTNs0ilXfMzLJTRKtyCLn8RgxY7yNu65F9qnFQT5/kWiHrGzXMaHOtQGQp5KQxVFNC56ySMoDStYkBVO0Ecs3TEZzrxi1xJLJHWVjLFUblSCBRTbx7hIttx2vYj2wgasz01Ds1DHNI6AxUeaUsdRMBx6mLp6R2FyDY9O+LCnSNWPqlXdq1YYXuDzTXea5rmRlqo6TUM0iLHD9fl8TO6gbQFVVBRFHSxFuBh5qabL6egiWhBpNRhP+Kip5PPKgdfLdje/uoN1HS/NmOuzbNKdXZqnLssmazSUlJJFADwCL+X+b35JtgiCunyqjlqo6qOTMmTzYaqB1Ija4uVuNxYC/YW6+2LA19beIitgGcySfVPQZetGlRJHX1wU/iKyfhXuxPte1h73PPGJrpuZF0pXRhVeerhMDNcoqbmVQQOdxsW4sP1xXuRQ1Of1EdbUUj1tTJF5jSRzlG3KbNcWIPvYAdcWHT165hnWWZdlkMdEyqaqvjL87gbIu4jji7bVsebe2BuMcRqrDcnqKvGqgjo/CjMYGnWprIlo4poIxc04VmPmN7X32+ATfGVUopvpGrPKElFFIquQ3AYgkA835Cnn4xqXxIro63w81LnCIIoJsvipoVk/MXWpQIT8lQcZfkV6eqjkphdlAkUqt9vfp7D544xYaIkVkfeU3kkBuH5SIwytC4N03xcqCtwfj56/wCuHPI9T1un86ps2yqX6Opp2DRmLjbxa1uhBFwb9bm+EdUKCsERgd6SXYBIsx3KW77WAuB04I/XHainq6+V5ZZqeple15fqEvYC3uOwH7Y0eAwwwnz5WZDlT1+E0zlHjhpHxBpYE1KJtO5qo2zVNMjNBKO7La7If8puvzbgKajTWUZug/lOpMrzaB/yOZYWlA9jdg36EYzDDSPC12roKZR0Jn3lfmyXw60dXRvE4FOc0dRd5mQQKt+7MLkj4Nr4qLNAoOayRNLT5mwgLcoP39y8anw7io2Z5Mwy1mHO2I+aE+TYkA/rxhy8K/BvK8615TUMWfOlRb6mc5dL+JDAoDScg+m4IA+XUYoOknp3no6aBoZ1mkQNCg2Rq1+Rt4DGwvc/HGLp/g+1PTLr3VCV5P8AMMwy0mNWJvJ5cySSIPkoGNvZMJ6jTWV1M+7ofhHtPr0vuSvYBk95mnPEbxCo9NUNTQULRU7LEtPHCgK7Igv5LjpY889e+KOgkfOMpFVTR0UzyVH05mqnaNYLckhgenItzuvewOE3iXmdUmdVSqwknDgBipLEE3DAi1+2IhnGdZhU5pVT1tRJJTQO0NOsh2ooA2iyW4NuSetybnFRVp/ozNQ+p2Nt9SRNrKkyjOYsuy/JYZZIWtLWkH6lmHVlD7lQAdFIPyeeLk8MM1Gu2zfIMyrv5vl8scTwSjarRxlwChtxwFHS4Hlj2xmmio9S5jULDFBV1VM0gDRlCyORyosRyv8A+jti7/C+al0fp7OMwieKSSkpXEklOpLFmshU+orYbiQAf/rJNuyespVFyvcc0lzW5Ddeo3+NGv8AL891lV1k8bZjR5XI8EMYmtR04FgigKN0jcC9iAbAA2BOKjq9eV+YIkNFlcElBTbjHeN/MYkgl2s/JJtccgW+L4mecaA1HqWrLQxxrS0zMzMbRRgE33NusEFttgePY4Q1NNpDRSQitzFs9zNNrCDKj+HG17+qYi1wB0S/TrzhqhK0UezF73csQDtWQqiznUTMYUmkpaRm3vDQJ5HPNjuWzA/N/wB8Oj+GWoK+ikrS9XUUjkMXnkdmcn/Kblj2JF+cPP8A7i1ZMpyXKaTLnkcfjtTCecntbfcX/wCnDPU02d1lc9TXZvXVldcK955Ge/XYLHt7AAe18Ob2HoCI7EPstEo05X5cskf0rSxoLEVcIJA+AeV/TnAaPSdXBWrUw+erspctMljGpFrsehFj/wBwMPy55ntAghmr6pmCkeW8zu6/qTcfa+OQ5tmsjPsznMBHfe0MkvmxN73VxY/bHTYwHqSWlCc8xTSZyjU60VHGtPSwqFE9NuRnc9SzA8i4/bErpsloa5aTN6qdaGKlSOF2kYv53a1gLlix6gXtcG9sN0edU8+WPWV1DHLTQgGaegYoI7H8zRDcLdzt5HWxwGs8TdJZdFFPW5nFmf0frpcsyyKQFn/xPI6gcj+o9B0HJuABn/1Eb311D/IwiX+IPUkcGnMs05RBooZbVkjS+lii3Ckr2LMWa3sq/OKHeVnlWONnQhBF6TyRbkH++HjUGe5pr3P6zN61WnqJWvtjX0oP6VHsAB1P++EVOlPQTrJNKtXP1WCBvSG7bn/2X9xi5pr+KsL7ma1Fvz2lx1/Er4G3pPDXwNQIlDFdzfPIwaZBMQZQWI/rX83/AJwdSUhq2WJGUsT6e373xoM/jMIFycCAp4zNG01QSKeOwCqeXPZR/uew/THXrpHRlBWOG3EKcD727n5POJP4geG+oNAxZRFnOWyUH1dElZAGsd6SEkPxfqLfoMRKKKR7bEJI72xBHVxuByIR0ZDsI5hx30bUtQhEnKvYH+oG9iOx6ffDvSZzV6WzakrcszDZPAwqKWaBiGgN7ix7NxyOR1v7YZXMWxmPEzPyqCyqvwb4PgeOQbYqV5IxYmOR7+q3JBAFvt/rjjYI5k0JB+k8zVel/GLTHiLSQjU7RaazlhZ69FtQzvbqTY+Qx7gjZexuL8PmYeGuZ546PQwUddDKLJV+atQJR2bzF4/bdjIkFRNUrLAISFkYMu1GXyWHsBxbmx+MKjFVablMda5idbEQQTWD3HF2Q2A+xv8AbFI/jwGzW2Pt3NRV5h9oW1d336mqZPD3LtHUq1Gps+jydQSfNrKoE2t0ihvvY+1ltiV6O8R6WuyepyfTVEk1f5QrMvXMYwHqFTh3WMGwsrIQDfqw7G+Kcojqc8zqJS4COC80ptZIV5Zj7AAH+w74kx8TMyodbUOo8tmaiq6LyxTH/wDGFHQgWBDbm3L33HCtvjS/BbJjVfmsEELhZbWu80qNRlo80zKSKVJC0KVgdlgfqVCodjDj07luD+uAUeW6e1l9NK2cU2WZs8CebS1x8iOUkWDRuxK8gA7WIIvxcYkgqck8aNMtqBqSXLsx8w0lTHAQ3lzsm6M7ja8TkGxNyORfjFUVuRGerot0ZaJ1WmkVeoeIWIt8oP33e2FlTjb/AKkS2NmSHX6laaD0l4H19LQ1NdJHAq3/AAa15FSFLkksHva4X29x74h2rs2y/SAqKDLYoauoQeVJVJPuu17uEUdQT1Jbm3N+LSFda12stB0qUDLHJQU6xVNGtlSO9rMq9ChuD06kg884pTOMqkepmK0fKna6DkfcX7f2+2EqUaxybD+ksLjsQBBDKzUbVDMrhYlvxCsZVR8k3OB0tYZ5nZi8lj6WiW6G/QdAVwhpslmDkGMhGX0sWJ2/62xKdMaWnqag+YkZVeS7OrC3vc3AHv1th59iiLVLY55kk03XQ5Vk+bZlmDBIo6aQSSOwAO5GVIwLXJZmAt/2xQ9Jmply6WGbyPNgZWSfyEJAPBHI5F7H3FziXeJ2vaaqp4tP5PMs2V0shlqamHhJ5rWG33Veee5JPAAxAKT05ZVysLq7LGu7ubhj/ZR+4w7pqSiFmHcq9fqFttCIeFhlfPVybBUzPLC/KBW/DIHtbjjCVbkgDgdzg+kqBGzIY98L8FD2/wAw+RgLR7ZSjcqDbd2GHDEFG6RIWJ9vnAkcqQy8EHrfrgBPRbWOObSDxe+LWY/GI7ZxqCtzeGmNVUyzmCPykLuSUA6Ac9P+2FGlNZVuk6iqmpkgmaemlpmFTCso2SKVawYGzWPB6jthlTgm9uf1tgIQowD8jr98Q2Jt244hN77t+eYKVgxJ2CxPBA/thdkee5hkNRLJl0r0888T0zGNQWZHG1l79QbYRJG8W42JjPUe47YUxAJMlXHN9K0bho44yTKpHIIP373vjpxjE8oYHPUTvVzsWSSWQhb+l2JC/Fu2FNC9SLyKzRxDgsSQnPXn/tc4BJmTl2sqluu6QAkHvx0v8m5wZS01dm0hEPnVMpU3VLsdtrngdrY4TxzJAHPHMecszNbmhTdJHURSqzn0M0hRgp4H5b9F9zc9gGmWYKTIsgcvYNEynldosb9P9+MJo2kp5kKMUlRgyt0sQb/64V5hCsyCsiVlWUm624VurL/uPgj2OIYAMJksPyk20FrWfRk1RNTI8+T1oWnraGZ+GF9ygnsQRdXA459yDaGdy5ZXSU+octMhyWtYuyyfngkUjduA6OvQ+4II4bGd6GV0kPJVHurADgX+P2/bFn+GOej+ZVOn6qQ+RmKt5KsfSlWi+k29nXch97r7YrtVQD/kHf8AEvvH6pkxW3X8yRoKzTFJmE1LM9LXZOxqKeoWzqYr2ZXHRkIPQ/t7IMt8ZcqzNmjzvI5IZidxmylxsYgct5bng/IbA5pRLG+UPKEpqxGgLjqAwC8n7eWf+k4qNlly+WqpH9DbjHILC+5T7/f98L1UJYDvHMtNTqrKGVqjx79y4Knxa0pSLJ9HlOY1crdPqGjiUfcgt/piJ6m8Tc31fE9EJIMnysKWNLTblWSw6Oxuzk9gTb4GIPtcq1jYC1xfC+lpYYFWSudul1p4/wA7/wDMf6B+5+O+DrpqqzkDJiT67UXjaxwPtxBUFHJWAoGENLG2+SaT8qff3Pso/TucCq6iOZkigRlpogQit+Y+7H5P/YdsAqKpqkogAihQny4Y+FX9+Sfk3Jx2JLG9unvgpP4wSL6g4PT0/S+DiWkPqJJ7DAFQsRb/AEwoAIt/it7YETHkXjEhFh1ubY90J5sMeUd+wx0/2HQYt5ip3dc3N/jnHWkJG3sPfrjiLzyMeIF/c49JYkhrNZ1NZpahyMw08dPSSyTJMkKrMxe1w7gXYCwsDwObdcMKqhQgkh78cXB/844EvY2t9sdIAuODiCqF6hGZn5MHN5kMxQTiUIbB0JIP2JF8Lsn1DmWQ1bVVBWTU1QUaMyQsVbaylWFx2IJH2OG5bJ8nHrXN748QDwZ0bgciCDlzdxuBN79x9sOGTzRh2pZ5BHSVFkd2/wDrPaQfb+4uO+EAXoMDBAtxzjh5hUGDmKZVqcslqaN3KWbbIiN6Xsbg/I7j74cJalsuzuGoRzG8conDr1Uk7gR/bBEq/X0SSAjzoFEbjuyf0t+n5T/045XutTMkthd0WwHaw22/tgWc9xlRjqWHmGdJXKKyIhN7Cbb3XcPUP7kfpiHaplWszmWpVR+PaRto53Hhv7j++EsFY6U6gHgXBH/j9cDin2o1RYNIh2pfsSOv6D+5wstew8Sxa35Rgw7Mfo5JY3pWkCCFN4mtcyhRutb+nde1+bfOG9Us3N79cCRTa/QYOjQyMD1sOuJdTwG4wSLZgxB4wfHGbXuLDvgSRBRcDB8CgK1+ntgBMerTnmdRQSeLdr4NA2knjpj0cdh82wekQAbnmwtfASZYImZXXqB498CUE9DgB7e+BAkD2xez56BBheOevXrjq26HkY5e5OO2I55xGGCzpPAxy/vjlrkYMIseefjHJMLOBOpvcYEAOuOEc26DAl+1/bEZMLBBrXNr48FMn/8AcCA49ucCCnk2tiOYULFWW1JpK1JNiyAGxVxdWB4II9ucdjUSRlBcsnqW57dx/v8ApguP8Mb+h7ffBkAMbI4JDDkYgYyq+oEHqOh9sKIiPKKkd7i+AzRqJtyD0nkAdsGRoQfn2wMniMKhBggu21uR7dbYUwqCVIFzbm+CwgUm+FMSG4ut+cAYx6tMQ1VDMQet/fB0a2Pft064AiWcWuScHhDf2v8A2wFjLBEgowVa5tbChBf9PbASpvYjbbgEd8CUlbsLE/fAY+q44n//2Q==" alt="Love Brain logo" />
+          Love Brain
+        </a>
+        <div class="top-right">
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" data-lang="tc" aria-pressed="false">繁</button>
+          </div>
+          <a class="open-link" href="./app" data-i18n="topOpen">Open App →</a>
+        </div>
+      </header>
+
+      <main class="page">
+        <p class="kicker" data-i18n="kicker">Install the App</p>
+        <h1 data-i18n="title">Save Love Brain to your phone.</h1>
+        <p class="lead" data-i18n="lead">
+          Love Brain installs straight from your browser — no App Store download needed. Follow the quick steps below so it opens full-screen from your home screen.
+        </p>
+
+        <div id="installed-banner" class="installed-banner" hidden data-i18n="installedBanner">
+          Love Brain is installed on your device. Open it directly from your home screen, or tap below to launch it now.
+        </div>
+
+        <div class="cta-stack">
+          <button type="button" class="btn" id="page-install-btn" data-i18n="installBtn">Install Love Brain</button>
+          <a class="btn btn-ghost" href="./app" data-i18n="openBtn">Already installed? Open App</a>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Choose your phone">
+          <button type="button" class="tab-btn" role="tab" id="tab-ios" data-platform="ios" aria-selected="true" data-i18n="tabIos">Apple (iPhone)</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-android" data-platform="android" aria-selected="false" data-i18n="tabAndroid">Android (Chrome)</button>
+        </div>
+
+        <section class="guide-card" id="panel-ios" role="tabpanel" aria-labelledby="tab-ios">
+          <h2 data-i18n="iosH2">Install on iPhone or iPad</h2>
+          <p class="guide-sub" data-i18n-html="iosSub">Best done in <strong>Safari</strong> (takes about 10 seconds).</p>
+          <ol class="steps">
+            <li>
+              <span class="step-n">1</span>
+              <div class="step-body">
+                <strong data-i18n="ios1t">Open this page in Safari</strong>
+                <p data-i18n="ios1b">If you tapped this link inside Instagram, WhatsApp, or WeChat, tap the corner menu and choose Open in Safari first.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-n">2</span>
+              <div class="step-body">
+                <strong data-i18n="ios2t">Tap the Share button</strong>
+                <p data-i18n-html="ios2b">
+                  Tap the Share icon
+                  <span class="inline-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+                  </span>
+                  at the bottom of Safari.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="step-n">3</span>
+              <div class="step-body">
+                <strong data-i18n="ios3t">Tap “Add to Home Screen”</strong>
+                <p data-i18n-html="ios3b">Scroll down the Share sheet, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong> in the top-right corner.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-n">4</span>
+              <div class="step-body">
+                <strong data-i18n="ios4t">Open from your home screen</strong>
+                <p data-i18n="ios4b">Tap the Love Brain icon on your phone. Once installed, you’ll go straight into the app and never see this install prompt again.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="guide-card" id="panel-android" role="tabpanel" aria-labelledby="tab-android" hidden>
+          <h2 data-i18n="andH2">Install on Android</h2>
+          <p class="guide-sub" data-i18n-html="andSub">Best done in <strong>Google Chrome</strong> (takes about 5 seconds).</p>
+          <ol class="steps">
+            <li>
+              <span class="step-n">1</span>
+              <div class="step-body">
+                <strong data-i18n="and1t">Tap “Install Love Brain” above</strong>
+                <p data-i18n-html="and1b">If Chrome shows the instant install prompt, tap <strong>Install</strong> and Love Brain will appear on your home screen automatically.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-n">2</span>
+              <div class="step-body">
+                <strong data-i18n="and2t">Or open Chrome’s menu</strong>
+                <p data-i18n-html="and2b">
+                  If you don’t see the instant button, tap the three-dot menu
+                  <span class="inline-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                  </span>
+                  in the top-right corner of Chrome.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="step-n">3</span>
+              <div class="step-body">
+                <strong data-i18n="and3t">Tap “Install app” or “Add to Home screen”</strong>
+                <p data-i18n-html="and3b">Confirm by tapping <strong>Install</strong>. The Love Brain icon will be added alongside your other apps.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-n">4</span>
+              <div class="step-body">
+                <strong data-i18n="and4t">Open from your home screen</strong>
+                <p data-i18n="and4b">Launch Love Brain from your home screen for the full-screen experience — this download page will never pop up inside the installed app.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <p class="note" data-i18n-html="supportNote">Need help installing? Email <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);">support@havengrouphk.com</a>.</p>
+      </main>
+    </div>
+
+    <!-- Auto Install Pop-Up (shown in browser on /download; NEVER shown once installed) -->
     <div class="modal-backdrop" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
       <div class="modal">
         <div class="modal-head">
           <div class="modal-brand">
-            <span class="brand-icon" aria-hidden="true" style="width:42px;height:42px;border-radius:10px;">
-              <svg width="24" height="24" viewBox="0 0 128 128" fill="none">
-                <path d="M64 88s-20-12.5-20-26.5c0-7.2 5.6-12.8 12.4-12.8 3.9 0 7.6 2.1 7.6 5.6 0-3.5 3.7-5.6 7.6-5.6 6.8 0 12.4 5.6 12.4 12.8C84 75.5 64 88 64 88z" stroke="#e0b464" stroke-width="7" stroke-linejoin="round" fill="#c4786a" fill-opacity="0.35"/>
-              </svg>
-            </span>
+            <img src="data:image/jpeg;base64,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" alt="Love Brain logo" />
             <div>
-              <h2 id="modal-title">Install Love Brain</h2>
-              <p id="modal-subtitle">Add to your home screen for the full app experience</p>
+              <h2 id="modal-title" data-i18n="modalTitle">Install Love Brain</h2>
+              <p id="modal-subtitle" data-i18n="modalSub">Add to your home screen for the full app experience</p>
             </div>
           </div>
-          <button type="button" class="close-btn" id="modal-close" aria-label="Close install popup">×</button>
+          <button type="button" class="close-btn" id="modal-close" aria-label="Close">×</button>
         </div>
-
         <div class="modal-steps" id="modal-steps"></div>
-
         <div class="modal-actions">
           <button type="button" class="btn" id="modal-primary-btn">Install Love Brain</button>
-          <button type="button" class="modal-switch" id="modal-switch-btn">Switch to Android instructions</button>
+          <button type="button" class="modal-switch" id="modal-switch-btn">Switch platform</button>
         </div>
       </div>
     </div>
@@ -641,6 +696,104 @@
       (function () {
         var INSTALLED_KEY = "lb.pwaInstalled.v1";
         var deferredPrompt = null;
+        var currentLang = "en";
+
+        var I18N = {
+          en: {
+            deskKicker: "Phone App Only",
+            deskTitle: "Open this link on your phone.",
+            deskBody: "Love Brain installs to your iPhone or Android home screen. Copy the link below and open it in Safari or Chrome on your phone.",
+            deskCopy: "Copy Link for Your Phone",
+            deskCopied: "Link Copied — Open on Your Phone",
+            deskSkip: "Preview mobile install popup anyway",
+            topOpen: "Open App →",
+            kicker: "Install the App",
+            title: "Save Love Brain to your phone.",
+            lead: "Love Brain installs straight from your browser — no App Store download needed. Follow the quick steps below so it opens full-screen from your home screen.",
+            installedBanner: "Love Brain is installed on your device. Open it directly from your home screen, or tap below to launch it now.",
+            installBtn: "Install Love Brain",
+            openBtn: "Already installed? Open App",
+            tabIos: "Apple (iPhone)",
+            tabAndroid: "Android (Chrome)",
+            iosH2: "Install on iPhone or iPad",
+            iosSub: "Best done in <strong>Safari</strong> (takes about 10 seconds).",
+            ios1t: "Open this page in Safari",
+            ios1b: "If you tapped this link inside Instagram, WhatsApp, or WeChat, tap the corner menu and choose Open in Safari first.",
+            ios2t: "Tap the Share button",
+            ios2b: "Tap the Share icon at the bottom of Safari.",
+            ios3t: "Tap “Add to Home Screen”",
+            ios3b: "Scroll down the Share sheet, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong> in the top-right corner.",
+            ios4t: "Open from your home screen",
+            ios4b: "Tap the Love Brain icon on your phone. Once installed, you’ll go straight into the app and never see this install prompt again.",
+            andH2: "Install on Android",
+            andSub: "Best done in <strong>Google Chrome</strong> (takes about 5 seconds).",
+            and1t: "Tap “Install Love Brain” above",
+            and1b: "If Chrome shows the instant install prompt, tap <strong>Install</strong> and Love Brain will appear on your home screen automatically.",
+            and2t: "Or open Chrome’s menu",
+            and2b: "If you don’t see the instant button, tap the three-dot menu (⋮) in the top-right corner of Chrome.",
+            and3t: "Tap “Install app” or “Add to Home screen”",
+            and3b: "Confirm by tapping <strong>Install</strong>. The Love Brain icon will be added alongside your other apps.",
+            and4t: "Open from your home screen",
+            and4b: "Launch Love Brain from your home screen for the full-screen experience — this download page will never pop up inside the installed app.",
+            supportNote: 'Need help installing? Email <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);">support@havengrouphk.com</a>.',
+            modalTitle: "Install Love Brain",
+            modalSub: "Add to your home screen for the full app experience",
+            mIos: "<strong style='color:var(--ink)'>On iPhone / iPad (Safari):</strong><ol><li>Make sure this page is open in <strong>Safari</strong>.</li><li>Tap the <strong>Share</strong> button at the bottom of your screen.</li><li>Tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li></ol>",
+            mAndPrompt: "<strong style='color:var(--ink)'>Ready to install on Android:</strong><ol><li>Tap <strong>Install Love Brain Now</strong> below.</li><li>Confirm <strong>Install</strong> to save Love Brain to your home screen.</li></ol>",
+            mAndManual: "<strong style='color:var(--ink)'>On Android (Chrome):</strong><ol><li>Tap the <strong>⋮ menu</strong> in the top-right corner of Chrome.</li><li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li><li>Tap <strong>Install</strong> to save Love Brain to your phone.</li></ol>",
+            mGotIt: "Got It — Show Full Guide",
+            mInstallNow: "Install Love Brain Now",
+            mSwitchToAnd: "Using Android instead? View Android steps",
+            mSwitchToIos: "Using iPhone / iPad instead? View Apple steps"
+          },
+          tc: {
+            deskKicker: "專為手機而設",
+            deskTitle: "請用手機開啟此連結。",
+            deskBody: "Love Brain 會直接安裝至你的 iPhone 或 Android 主畫面。請複製以下連結，在手機的 Safari 或 Chrome 開啟。",
+            deskCopy: "複製手機下載連結",
+            deskCopied: "已複製連結 — 請在手機開啟",
+            deskSkip: "仍在電腦上預覽安裝彈窗",
+            topOpen: "開啟 App →",
+            kicker: "安裝應用程式",
+            title: "將 Love Brain 加入手機主畫面。",
+            lead: "無需透過 App Store，直接從手機瀏覽器即可完成安裝。依照以下步驟，日後便能全螢幕開啟 Love Brain。",
+            installedBanner: "Love Brain 已安裝至你的裝置。你可以直接從主畫面開啟，或點擊下方立即進入。",
+            installBtn: "安裝 Love Brain",
+            openBtn: "已經安裝？立即開啟 App",
+            tabIos: "Apple (iPhone)",
+            tabAndroid: "Android (Chrome)",
+            iosH2: "在 iPhone 或 iPad 上安裝",
+            iosSub: "請使用 <strong>Safari 瀏覽器</strong>（約 10 秒完成）。",
+            ios1t: "以 Safari 開啟此頁面",
+            ios1b: "如果你是從 Instagram、WhatsApp 或 WeChat 點進來，請先點擊角落選單並選擇「在 Safari 中開啟」。",
+            ios2t: "點擊底部「分享」按鈕",
+            ios2b: "點擊 Safari 畫面最下方的「分享」圖示。",
+            ios3t: "選擇「加入主畫面」",
+            ios3b: "向下滑動分享選單，點擊<strong>「加入主畫面」</strong>，再點右上角<strong>「新增」</strong>。",
+            ios4t: "從主畫面開啟 Love Brain",
+            ios4b: "點擊主畫面上的 Love Brain 圖示即可進入全螢幕閱讀器，之後不會再看到這個安裝提示。",
+            andH2: "在 Android 手機上安裝",
+            andSub: "請使用 <strong>Google Chrome</strong>（約 5 秒完成）。",
+            and1t: "點擊上方「安裝 Love Brain」",
+            and1b: "若 Chrome 顯示一鍵安裝提示，點擊<strong>「安裝」</strong>即可自動將圖示加入主畫面。",
+            and2t: "或開啟 Chrome 右上角選單",
+            and2b: "若未看到一鍵安裝按鈕，請點擊 Chrome 右上角的三點選單（⋮）。",
+            and3t: "選擇「安裝應用程式」或「加到主畫面」",
+            and3b: "點擊<strong>「安裝」</strong>確認，Love Brain 圖示就會出現在你的手機桌面。",
+            and4t: "從主畫面開啟 Love Brain",
+            and4b: "從主畫面啟動即可享受全螢幕閱讀體驗，安裝後這個下載頁永遠不會再跳出。",
+            supportNote: '安裝遇到問題？請電郵至 <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);">support@havengrouphk.com</a>。',
+            modalTitle: "安裝 Love Brain",
+            modalSub: "加入主畫面以獲得完整全螢幕體驗",
+            mIos: "<strong style='color:var(--ink)'>iPhone／iPad（Safari）：</strong><ol><li>確認目前在 <strong>Safari</strong> 中開啟此頁。</li><li>點擊畫面底部的<strong>「分享」</strong>按鈕。</li><li>選擇<strong>「加入主畫面」</strong>，再點<strong>「新增」</strong>。</li></ol>",
+            mAndPrompt: "<strong style='color:var(--ink)'>Android 一鍵安裝就緒：</strong><ol><li>點擊下方<strong>「立即安裝 Love Brain」</strong>。</li><li>按<strong>「安裝」</strong>即可加入手機主畫面。</li></ol>",
+            mAndManual: "<strong style='color:var(--ink)'>Android（Chrome）：</strong><ol><li>點擊 Chrome 右上角的 <strong>⋮ 選單</strong>。</li><li>選擇<strong>「安裝應用程式」</strong>（或「加到主畫面」）。</li><li>點擊<strong>「安裝」</strong>即可完成。</li></ol>",
+            mGotIt: "知道了 — 查看完整步驟",
+            mInstallNow: "立即安裝 Love Brain",
+            mSwitchToAnd: "使用 Android？切換至 Android 教學",
+            mSwitchToIos: "使用 iPhone？切換至 Apple 教學"
+          }
+        };
 
         function isStandaloneApp() {
           return (
@@ -652,25 +805,19 @@
         }
 
         function isAlreadyMarkedInstalled() {
-          try {
-            return localStorage.getItem(INSTALLED_KEY) === "1";
-          } catch (e) {
-            return false;
-          }
+          try { return localStorage.getItem(INSTALLED_KEY) === "1"; } catch (e) { return false; }
         }
 
         function markInstalled() {
-          try {
-            localStorage.setItem(INSTALLED_KEY, "1");
-          } catch (e) {}
-          var modal = document.getElementById("install-modal");
-          if (modal) modal.hidden = true;
-          var banner = document.getElementById("installed-banner");
-          if (banner) banner.hidden = false;
+          try { localStorage.setItem(INSTALLED_KEY, "1"); } catch (e) {}
+          var m = document.getElementById("install-modal");
+          if (m) m.hidden = true;
+          var b = document.getElementById("installed-banner");
+          if (b) b.hidden = false;
         }
 
         if (isStandaloneApp()) {
-          window.location.replace("./index.html");
+          window.location.replace("./app");
           return;
         }
 
@@ -690,6 +837,42 @@
         var pageInstallBtn = document.getElementById("page-install-btn");
         var modalClose = document.getElementById("modal-close");
 
+        function renderModalBody() {
+          var d = I18N[currentLang];
+          if (activePlatform === "ios") {
+            modalSteps.innerHTML = d.mIos;
+            modalPrimaryBtn.textContent = d.mGotIt;
+            modalSwitchBtn.textContent = d.mSwitchToAnd;
+          } else {
+            if (deferredPrompt) {
+              modalSteps.innerHTML = d.mAndPrompt;
+              modalPrimaryBtn.textContent = d.mInstallNow;
+            } else {
+              modalSteps.innerHTML = d.mAndManual;
+              modalPrimaryBtn.textContent = d.mGotIt;
+            }
+            modalSwitchBtn.textContent = d.mSwitchToIos;
+          }
+        }
+
+        function applyLang(lang) {
+          currentLang = lang === "tc" ? "tc" : "en";
+          var dict = I18N[currentLang];
+          document.documentElement.lang = currentLang === "tc" ? "zh-Hant" : "en";
+          document.querySelectorAll("[data-i18n]").forEach(function (el) {
+            var k = el.getAttribute("data-i18n");
+            if (dict[k] !== undefined) el.textContent = dict[k];
+          });
+          document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+            var k = el.getAttribute("data-i18n-html");
+            if (dict[k] !== undefined) el.innerHTML = dict[k];
+          });
+          document.querySelectorAll("[data-lang]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === currentLang ? "true" : "false");
+          });
+          renderModalBody();
+        }
+
         function setPlatform(p) {
           activePlatform = p === "android" ? "android" : "ios";
           var iosOn = activePlatform === "ios";
@@ -700,48 +883,12 @@
           renderModalBody();
         }
 
-        function renderModalBody() {
-          if (activePlatform === "ios") {
-            modalSteps.innerHTML =
-              "<strong style='color:var(--ink)'>On iPhone / iPad (Safari):</strong>" +
-              "<ol>" +
-              "<li>Make sure this page is open in <strong>Safari</strong>.</li>" +
-              "<li>Tap the <strong>Share</strong> button at the bottom of your screen.</li>" +
-              "<li>Tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>" +
-              "</ol>";
-            modalPrimaryBtn.textContent = "Got It — Show Full Guide";
-            modalSwitchBtn.textContent = "Using Android instead? View Android steps";
-          } else {
-            if (deferredPrompt) {
-              modalSteps.innerHTML =
-                "<strong style='color:var(--ink)'>Ready to install on Android:</strong>" +
-                "<ol>" +
-                "<li>Tap <strong>Install Love Brain</strong> below.</li>" +
-                "<li>Confirm <strong>Install</strong> to save Love Brain to your home screen.</li>" +
-                "</ol>";
-              modalPrimaryBtn.textContent = "Install Love Brain Now";
-            } else {
-              modalSteps.innerHTML =
-                "<strong style='color:var(--ink)'>On Android (Chrome):</strong>" +
-                "<ol>" +
-                "<li>Tap the <strong>⋮ menu</strong> in the top-right corner of Chrome.</li>" +
-                "<li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>" +
-                "<li>Tap <strong>Install</strong> to save Love Brain to your phone.</li>" +
-                "</ol>";
-              modalPrimaryBtn.textContent = "Got It — Show Full Guide";
-            }
-            modalSwitchBtn.textContent = "Using iPhone / iPad instead? View Apple steps";
-          }
-        }
-
         async function triggerInstallOrPopup() {
           if (deferredPrompt) {
             deferredPrompt.prompt();
             try {
               var choice = await deferredPrompt.userChoice;
-              if (choice && choice.outcome === "accepted") {
-                markInstalled();
-              }
+              if (choice && choice.outcome === "accepted") markInstalled();
             } catch (e) {}
             deferredPrompt = null;
             renderModalBody();
@@ -753,24 +900,18 @@
           }
         }
 
+        document.querySelectorAll("[data-lang]").forEach(function (btn) {
+          btn.addEventListener("click", function () { applyLang(btn.getAttribute("data-lang")); });
+        });
         tabIos.addEventListener("click", function () { setPlatform("ios"); });
         tabAndroid.addEventListener("click", function () { setPlatform("android"); });
-        modalSwitchBtn.addEventListener("click", function () {
-          setPlatform(activePlatform === "ios" ? "android" : "ios");
-        });
+        modalSwitchBtn.addEventListener("click", function () { setPlatform(activePlatform === "ios" ? "android" : "ios"); });
         modalClose.addEventListener("click", function () { modal.hidden = true; });
-        modal.addEventListener("click", function (e) {
-          if (e.target === modal) modal.hidden = true;
-        });
-
+        modal.addEventListener("click", function (e) { if (e.target === modal) modal.hidden = true; });
         modalPrimaryBtn.addEventListener("click", function () {
-          if (deferredPrompt && activePlatform === "android") {
-            triggerInstallOrPopup();
-          } else {
-            modal.hidden = true;
-          }
+          if (deferredPrompt && activePlatform === "android") triggerInstallOrPopup();
+          else modal.hidden = true;
         });
-
         pageInstallBtn.addEventListener("click", triggerInstallOrPopup);
 
         window.addEventListener("beforeinstallprompt", function (e) {
@@ -797,7 +938,7 @@
             var u = "https://lovebrainapp.havengrouphk.com/download";
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(u).then(function () {
-                copyBtn.textContent = "Link Copied — Open on Your Phone";
+                copyBtn.textContent = I18N[currentLang].deskCopied;
               });
             }
           });
@@ -809,9 +950,7 @@
             modal.hidden = true;
           } else {
             setTimeout(function () {
-              if (!isStandaloneApp() && !isAlreadyMarkedInstalled()) {
-                modal.hidden = false;
-              }
+              if (!isStandaloneApp() && !isAlreadyMarkedInstalled()) modal.hidden = false;
             }, 350);
           }
         }
@@ -823,7 +962,6 @@
           });
         }
 
-        /* On a computer browser, direct the user to their phone; on a phone browser, open the install popup automatically. */
         if (isComputer && desktopGate) {
           desktopGate.hidden = false;
           modal.hidden = true;
@@ -832,7 +970,7 @@
         }
 
         if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.register("./sw.js?v=0.3.0").catch(function () {});
+          navigator.serviceWorker.register("./sw.js?v=0.3.1").catch(function () {});
         }
       })();
     </script>

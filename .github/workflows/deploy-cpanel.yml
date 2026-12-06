@@ -179,9 +179,8 @@ jobs:
             exit 0
           fi
 
-          # Full PWA app deployment
+          # Full deployment: / (sales website), /download (PWA install), /app (Love Brain PWA)
           ROOT_FILES=(
-            "index.html"
             "app.js"
             "books.js"
             "styles.css"
@@ -204,7 +203,7 @@ jobs:
             "api/portal.php"
             "api/webhook.php"
           )
-          ALL_FILES=("${ROOT_FILES[@]}" "${MEDIA_FILES[@]}" "${API_FILES[@]}")
+          ALL_FILES=("landing.html" "index.html" "${ROOT_FILES[@]}" "${MEDIA_FILES[@]}" "${API_FILES[@]}")
           for f in "${ALL_FILES[@]}"; do
             if [ ! -f "${f}" ]; then
               echo "::error::Expected site file is missing from repository: ${f}"
@@ -214,6 +213,13 @@ jobs:
 
           ensure_remote_dir "media"
           ensure_remote_dir "api"
+
+          STAGE_DIR="$(mktemp -d)"
+          cp landing.html "${STAGE_DIR}/index.html"
+          cp index.html "${STAGE_DIR}/app.html"
+          upload_file "${STAGE_DIR}/index.html" "${REMOTE_ROOT}" "landing.html (as index.html for /)"
+          upload_file "${STAGE_DIR}/app.html" "${REMOTE_ROOT}" "index.html (as app.html for /app)"
+          rm -rf "${STAGE_DIR}"
 
           for f in "${ROOT_FILES[@]}"; do
             upload_file "${f}" "${REMOTE_ROOT}"
@@ -225,4 +231,4 @@ jobs:
             upload_file "${f}" "${REMOTE_ROOT}/api"
           done
 
-          echo "Deployment complete: uploaded ${#ALL_FILES[@]} full-app files to /${REMOTE_ROOT} without deleting any remote files."
+          echo "Deployment complete: uploaded ${#ALL_FILES[@]} files (/ website, /download, and /app) to /${REMOTE_ROOT} without deleting any remote files."

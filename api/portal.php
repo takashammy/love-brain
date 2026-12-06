@@ -20,7 +20,7 @@ if (empty($user['stripe_customer_id'])) {
 $appUrl = lb_app_url();
 $res = lb_stripe_request('POST', 'billing_portal/sessions', [
     'customer' => (string)$user['stripe_customer_id'],
-    'return_url' => $appUrl . '/#/profile',
+    'return_url' => $appUrl . '/app#/profile',
 ]);
 
 if (!$res['ok']) {

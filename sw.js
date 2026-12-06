@@ -1,5 +1,5 @@
-const CACHE = "keep-shell-v0.3.0";
-const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./books.js", "./manifest.json", "./icon.svg"];
+const CACHE = "keep-shell-v0.3.1";
+const SHELL = ["./", "./app.html", "./download.html", "./styles.css", "./app.js", "./books.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -20,7 +20,7 @@ self.addEventListener("fetch", (event) => {
   if (path.startsWith("/api/")) return;
   const isScript = req.destination === "script" || path.endsWith(".js");
   const isStyle = req.destination === "style" || path.endsWith(".css");
-  const isDoc = req.destination === "document" || path.endsWith("/") || path.endsWith("/index.html");
+  const isDoc = req.destination === "document" || path.endsWith("/") || path.endsWith("/app") || path.endsWith("/app.html") || path.endsWith("/index.html");
   const skipCacheWrite = path.endsWith("/sw.js");
 
   event.respondWith(
@@ -35,9 +35,9 @@ self.addEventListener("fetch", (event) => {
       .catch(async () => {
         const hit = (await caches.match(req)) || (await caches.match(path)) || (await caches.match("." + path));
         if (hit) return hit;
-        if (isDoc) return caches.match("./index.html");
+        if (isDoc) return (await caches.match("./app.html")) || caches.match("./index.html");
         if (isScript || isStyle) return new Response("", { status: 504, statusText: "offline" });
-        return caches.match("./index.html");
+        return caches.match("./app.html");
       })
   );
 });
