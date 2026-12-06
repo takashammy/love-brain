@@ -1,7 +1,8 @@
 /* Love Brain — Luminary chassis, Soft Uncanny skin. Local-state prototype. */
 (function () {
-  const VERSION = "0.2.13";
+  const VERSION = "0.3.0";
   const STORAGE = "keep.v1";
+  const PREVIEW_USER_KEY = "keep.previewUser.v1";
   const BOOKS = Array.isArray(window.BOOKS) ? window.BOOKS : [];
   const ICONS = {
     read: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7.5A3.5 3.5 0 0 1 15 9v10.5H7.5A3.5 3.5 0 0 0 4 16V5.5z"/><path d="M20 5.5h-7.5A3.5 3.5 0 0 0 9 9v10.5h7.5A3.5 3.5 0 0 1 20 16V5.5z"/></svg>',
@@ -40,12 +41,15 @@
     bilingualOff: "English",
     script: "Script",
     membership: "Membership",
-    free: "Free daily",
-    proMem: "Pro library",
+    free: "Free user",
+    proMem: "Pro member",
+    upgradePro: "Upgrade to Pro",
+    managePro: "Manage",
+    account: "Account",
+    logout: "Log out",
     disclaimer: "This is a reading sanctuary, not therapy. Nothing here is a diagnosis, a couple’s program, or a substitute for care.",
-    gate: "This book sits in the Pro library. The rest of the shelf is visible; membership lives under You.",
-    goYou: "Open You",
-    readAsPro: "Read as Pro",
+    gate: "This book sits in the Pro library. Every daily read you open stays free forever — or upgrade to Pro for all 250 volumes.",
+    goYou: "Open profile",
     emptyDay: "Nothing logged.",
     weeklyEmpty: "Nothing logged this week yet.",
     noBooks: "No books found",
@@ -65,6 +69,23 @@
     statusNoted: "Status: noted",
     readUnit: "Read",
     appliedUnit: "Applied"
+  };
+
+  const AUTH = {
+    ready: false,
+    user: null,
+    mode: "signup",
+    step: "form",
+    nameInput: "",
+    emailInput: "",
+    busy: false,
+    error: "",
+    devMagicLink: "",
+    banner: "",
+    bannerError: false,
+    checkoutBusy: false,
+    checkoutError: "",
+    localFallback: false
   };
 
   const MONTHS_CN = {
@@ -115,6 +136,7 @@
       calMonth: now.getMonth(),
       logs: {},
       saved: [],
+      unlocked: [],
       weeklyNote: "",
       gateId: null
     };
@@ -133,6 +155,7 @@
       if (!raw) return defaultState();
       const next = Object.assign(defaultState(), JSON.parse(raw));
       if (!Array.isArray(next.saved)) next.saved = [];
+      if (!Array.isArray(next.unlocked)) next.unlocked = [];
       if (!BOOKS.some((b) => b.id === next.bookId)) {
         const daily = dailyBook();
         next.bookId = daily ? daily.id : "";
@@ -146,16 +169,31 @@
     }
   }
 
-  function save() {
+  const SUPPORT_EMAIL = "support@havengrouphk.com";
+  let syncTimer = null;
+
+  function save(skipRemote) {
     try {
       localStorage.setItem(STORAGE, JSON.stringify(STATE));
     } catch {
       /* private mode */
     }
+    if (!skipRemote) scheduleRemoteSync();
   }
 
   function ui() {
     return UI;
+  }
+
+  function userName() {
+    const raw = AUTH.user && AUTH.user.name ? String(AUTH.user.name).trim() : "";
+    return raw || UI.you;
+  }
+
+  function dockUserName() {
+    const full = userName();
+    const first = full.split(/\s+/)[0] || full;
+    return first.length > 11 ? first.slice(0, 10) + "…" : first;
   }
 
   function cn(obj) {
@@ -241,34 +279,349 @@
     return isoDate(new Date());
   }
 
-  const FREE_REREAD = 7;
-
   function isActiveLog(log) {
     return !!(log && (log.read || log.practice || (log.note && String(log.note).trim())));
   }
 
-  function recentReadIds(limit) {
-    const latest = new Map();
-    let seq = 0;
-    Object.keys(STATE.logs)
-      .sort()
-      .forEach((date) => {
-        const day = STATE.logs[date];
-        Object.keys(day).forEach((id) => {
-          if (!isActiveLog(day[id])) return;
-          latest.set(id, seq++);
-        });
-      });
-    return [...latest.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, limit)
-      .map(([id]) => id);
+  function recordUnlocked(id) {
+    if (!id) return;
+    if (!Array.isArray(STATE.unlocked)) STATE.unlocked = [];
+    if (!STATE.unlocked.includes(id)) {
+      STATE.unlocked.push(id);
+      save();
+    }
+  }
+
+  function hasEverReadOrUnlocked(id) {
+    if (Array.isArray(STATE.unlocked) && STATE.unlocked.includes(id)) return true;
+    return Object.values(STATE.logs).some((day) => isActiveLog(day[id]));
   }
 
   function canRead(book) {
     if (!book) return false;
     if (STATE.membership === "pro" || isTodaysDaily(book)) return true;
-    return recentReadIds(FREE_REREAD).includes(book.id);
+    return hasEverReadOrUnlocked(book.id);
+  }
+
+  /* ---------- auth & Stripe API ---------- */
+  function loadPreviewUser() {
+    try {
+      const raw = localStorage.getItem(PREVIEW_USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePreviewUser(user) {
+    try {
+      if (user) localStorage.setItem(PREVIEW_USER_KEY, JSON.stringify(user));
+      else localStorage.removeItem(PREVIEW_USER_KEY);
+    } catch {
+      /* private mode */
+    }
+  }
+
+  function syncUser(user) {
+    AUTH.user = user || null;
+    STATE.membership = user && user.membership === "pro" ? "pro" : "free";
+    save();
+  }
+
+  async function apiFetch(path, options) {
+    const opts = Object.assign({ credentials: "same-origin", headers: {} }, options || {});
+    if (opts.body && typeof opts.body !== "string") {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(opts.body);
+    }
+    try {
+      const res = await fetch(path, opts);
+      const text = await res.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = null;
+      }
+      if (!data) {
+        return { ok: false, status: res.status, data: null, unavailable: res.status === 404 || res.status === 405 };
+      }
+      return { ok: res.ok && data.ok !== false, status: res.status, data, unavailable: false };
+    } catch {
+      return { ok: false, status: 0, data: null, unavailable: true };
+    }
+  }
+
+  function stripQueryParams() {
+    try {
+      const clean = location.pathname + (location.hash || "");
+      history.replaceState(null, "", clean);
+    } catch {
+      /* sandboxed iframe */
+    }
+  }
+
+  function exportSyncPayload() {
+    return {
+      logs: STATE.logs || {},
+      saved: Array.isArray(STATE.saved) ? STATE.saved : [],
+      unlocked: Array.isArray(STATE.unlocked) ? STATE.unlocked : [],
+      weeklyNote: typeof STATE.weeklyNote === "string" ? STATE.weeklyNote : "",
+      bilingual: !!STATE.bilingual,
+      script: STATE.script === "sc" ? "sc" : "tc"
+    };
+  }
+
+  function mergeRemoteState(remote) {
+    if (!remote || typeof remote !== "object") return;
+    if (Array.isArray(remote.unlocked)) {
+      const merged = new Set([...(Array.isArray(STATE.unlocked) ? STATE.unlocked : []), ...remote.unlocked]);
+      STATE.unlocked = [...merged];
+    }
+    if (Array.isArray(remote.saved)) {
+      const merged = new Set([...(Array.isArray(STATE.saved) ? STATE.saved : []), ...remote.saved]);
+      STATE.saved = [...merged];
+    }
+    if (remote.logs && typeof remote.logs === "object") {
+      if (!STATE.logs || typeof STATE.logs !== "object") STATE.logs = {};
+      Object.entries(remote.logs).forEach(([date, day]) => {
+        if (!day || typeof day !== "object") return;
+        if (!STATE.logs[date]) STATE.logs[date] = {};
+        Object.entries(day).forEach(([bookId, rLog]) => {
+          if (!rLog || typeof rLog !== "object") return;
+          const lLog = STATE.logs[date][bookId] || { read: false, practice: false, note: "" };
+          STATE.logs[date][bookId] = {
+            read: !!(lLog.read || rLog.read),
+            practice: !!(lLog.practice || rLog.practice),
+            note: (lLog.note && String(lLog.note).trim()) ? lLog.note : (rLog.note || "")
+          };
+        });
+      });
+    }
+    if (!STATE.weeklyNote && typeof remote.weeklyNote === "string" && remote.weeklyNote.trim()) {
+      STATE.weeklyNote = remote.weeklyNote;
+    }
+    if (typeof remote.bilingual === "boolean") STATE.bilingual = remote.bilingual;
+    if (remote.script === "sc" || remote.script === "tc") STATE.script = remote.script;
+    save(true);
+  }
+
+  async function pushRemoteState() {
+    if (!AUTH.user || !AUTH.user.id || AUTH.localFallback) return;
+    await apiFetch("./api/sync.php", {
+      method: "POST",
+      body: { state: exportSyncPayload() }
+    });
+  }
+
+  function scheduleRemoteSync() {
+    if (!AUTH.user || !AUTH.user.id || AUTH.localFallback) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      pushRemoteState();
+    }, 1200);
+  }
+
+  async function pullRemoteState() {
+    if (!AUTH.user || !AUTH.user.id || AUTH.localFallback) return;
+    const res = await apiFetch("./api/sync.php", { method: "GET" });
+    if (res.ok && res.data && res.data.state) {
+      mergeRemoteState(res.data.state);
+    }
+    await pushRemoteState();
+  }
+
+  async function refreshSession() {
+    const res = await apiFetch("./api/me.php", { method: "GET" });
+    if (res.unavailable) {
+      AUTH.localFallback = true;
+      syncUser(loadPreviewUser());
+      return;
+    }
+    if (res.ok && res.data && res.data.authenticated && res.data.user) {
+      syncUser(res.data.user);
+      await pullRemoteState();
+    } else {
+      syncUser(null);
+    }
+  }
+
+  async function verifyMagicToken(token) {
+    AUTH.step = "verifying";
+    AUTH.error = "";
+    renderSplash();
+    const res = await apiFetch("./api/auth-verify.php", {
+      method: "POST",
+      body: { token }
+    });
+    stripQueryParams();
+    if (res.ok && res.data && res.data.user) {
+      syncUser(res.data.user);
+      await pullRemoteState();
+      AUTH.step = "form";
+      AUTH.devMagicLink = "";
+      AUTH.ready = true;
+      const daily = dailyBook();
+      go("reader", daily ? daily.id : undefined);
+      renderSplash();
+      return;
+    }
+    AUTH.step = "form";
+    AUTH.error = (res.data && res.data.error) || "That sign-in link has expired. Please request a fresh one.";
+    AUTH.ready = true;
+    renderSplash();
+  }
+
+  async function requestMagicLink(name, email) {
+    AUTH.busy = true;
+    AUTH.error = "";
+    AUTH.devMagicLink = "";
+    renderSplash();
+
+    if (AUTH.localFallback) {
+      const existing = loadPreviewUser();
+      const finalName = name || (existing && existing.name) || email.split("@")[0] || "Reader";
+      AUTH.busy = false;
+      AUTH.step = "sent";
+      AUTH.devMagicLink = "preview://" + encodeURIComponent(JSON.stringify({ name: finalName, email }));
+      renderSplash();
+      return;
+    }
+
+    const res = await apiFetch("./api/auth-request.php", {
+      method: "POST",
+      body: { name, email, mode: AUTH.mode }
+    });
+
+    if (res.unavailable) {
+      AUTH.localFallback = true;
+      const finalName = name || email.split("@")[0] || "Reader";
+      AUTH.busy = false;
+      AUTH.step = "sent";
+      AUTH.devMagicLink = "preview://" + encodeURIComponent(JSON.stringify({ name: finalName, email }));
+      renderSplash();
+      return;
+    }
+
+    AUTH.busy = false;
+    if (!res.ok) {
+      AUTH.error = (res.data && res.data.error) || "Could not send your sign-in link. Please try again.";
+      renderSplash();
+      return;
+    }
+
+    AUTH.step = "sent";
+    AUTH.devMagicLink = (res.data && res.data.devMagicLink) || "";
+    renderSplash();
+  }
+
+  async function logoutUser() {
+    if (AUTH.localFallback) {
+      savePreviewUser(null);
+    } else {
+      await apiFetch("./api/logout.php", { method: "POST" });
+    }
+    syncUser(null);
+    AUTH.mode = "login";
+    AUTH.step = "form";
+    AUTH.error = "";
+    AUTH.devMagicLink = "";
+    AUTH.banner = "";
+    AUTH.checkoutError = "";
+    render();
+    renderSplash();
+  }
+
+  async function startCheckout(plan) {
+    AUTH.checkoutBusy = true;
+    AUTH.checkoutError = "";
+    render();
+
+    if (AUTH.localFallback) {
+      AUTH.checkoutBusy = false;
+      AUTH.checkoutError = "Stripe checkout connects once this app is running on your cPanel server with your Stripe keys.";
+      render();
+      return;
+    }
+
+    const res = await apiFetch("./api/checkout.php", {
+      method: "POST",
+      body: { plan }
+    });
+    AUTH.checkoutBusy = false;
+    if (res.ok && res.data && res.data.url) {
+      window.location.href = res.data.url;
+      return;
+    }
+    AUTH.checkoutError = (res.data && res.data.error) || "Could not open Stripe checkout right now.";
+    render();
+  }
+
+  async function openBillingPortal() {
+    AUTH.banner = "";
+    AUTH.bannerError = false;
+    if (AUTH.localFallback) {
+      AUTH.banner = "Billing management opens Stripe’s Customer Portal once connected on cPanel.";
+      AUTH.bannerError = false;
+      render();
+      return;
+    }
+    const res = await apiFetch("./api/portal.php", { method: "POST" });
+    if (res.ok && res.data && res.data.url) {
+      window.location.href = res.data.url;
+      return;
+    }
+    AUTH.banner = (res.data && res.data.error) || "Could not open subscription settings right now.";
+    AUTH.bannerError = true;
+    render();
+  }
+
+  async function bootAuth() {
+    let params;
+    try {
+      params = new URLSearchParams(location.search);
+    } catch {
+      params = new URLSearchParams();
+    }
+
+    const magicToken = params.get("magic");
+    const checkoutState = params.get("checkout");
+
+    if (magicToken) {
+      await verifyMagicToken(magicToken);
+      return;
+    }
+
+    await refreshSession();
+    AUTH.ready = true;
+
+    if (checkoutState === "success") {
+      stripQueryParams();
+      if (AUTH.user && AUTH.user.membership === "pro") {
+        AUTH.banner = "Welcome to Love Brain Pro — all 250 volumes are now unlocked.";
+        AUTH.bannerError = false;
+      } else {
+        AUTH.banner = "Payment received — confirming your Pro membership…";
+        AUTH.bannerError = false;
+        setTimeout(async () => {
+          await refreshSession();
+          if (AUTH.user && AUTH.user.membership === "pro") {
+            AUTH.banner = "Welcome to Love Brain Pro — all 250 volumes are now unlocked.";
+            AUTH.bannerError = false;
+          }
+          render();
+        }, 2200);
+      }
+      go("profile");
+    } else if (checkoutState === "cancel") {
+      stripQueryParams();
+      AUTH.checkoutError = "Checkout canceled — no charge was made.";
+      go("plans");
+    } else {
+      render();
+    }
+
+    renderSplash();
   }
 
   function savedIds() {
@@ -470,6 +823,8 @@
     if (view === "library") return { view: "library" };
     if (view === "favourites" || view === "favorites") return { view: "favourites" };
     if (view === "calendar") return { view: "calendar" };
+    if (view === "plans" || view === "pro") return { view: "plans" };
+    if (view === "legal" || view === "privacy" || view === "terms") return { view: "legal" };
     if (view === "profile" || view === "you") return { view: "profile" };
     if (view === "read" || view === "reader") {
       const daily = dailyBook();
@@ -485,13 +840,18 @@
     try {
       history.replaceState(null, "", h);
     } catch {
-      location.hash = h;
+      try {
+        location.hash = h;
+      } catch {
+        /* sandboxed iframe */
+      }
     }
   }
 
   function go(view, bookId) {
     STATE.view = view;
     STATE.gateId = null;
+    if (view !== "plans") AUTH.checkoutError = "";
     if (bookId) STATE.bookId = bookId;
     if (view === "reader") {
       const book = resolveBook(STATE.bookId);
@@ -506,6 +866,7 @@
         render();
         return;
       } else {
+        if (isTodaysDaily(book)) recordUnlocked(book.id);
         setHash("reader", STATE.bookId);
       }
     } else {
@@ -534,6 +895,7 @@
     practiceWatch = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
+        recordUnlocked(book.id);
         patchLog(todayIso(), book.id, { read: true });
         if (practiceWatch) {
           practiceWatch.disconnect();
@@ -552,6 +914,77 @@
     renderContent();
     renderDock();
     watchPracticeRead();
+  }
+
+  function renderSplash() {
+    const el = document.getElementById("splash");
+    if (!el) return;
+    if (AUTH.user) {
+      el.hidden = true;
+      el.innerHTML = "";
+      return;
+    }
+    el.hidden = false;
+
+    if (!AUTH.ready || AUTH.step === "verifying") {
+      el.innerHTML = `
+        <div class="splash-panel">
+          <p class="splash-kicker">Love Brain</p>
+          <p class="splash-sub">${AUTH.step === "verifying" ? "Signing you in…" : "Opening your reading sanctuary…"}</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (AUTH.step === "sent") {
+      const devBox = AUTH.devMagicLink
+        ? `<div class="splash-dev-box">
+            <p>Local preview mode — email delivery is paused here. Tap below to open your sign-in link directly:</p>
+            <button type="button" class="splash-cta" data-dev-magic>Open Sign-In Link</button>
+          </div>`
+        : "";
+      el.innerHTML = `
+        <div class="splash-panel">
+          <p class="splash-kicker">Check your inbox</p>
+          <p class="splash-sub">We sent a one-tap sign-in link to <strong>${esc(AUTH.emailInput)}</strong>. Open it on this device to enter Love Brain.</p>
+          ${devBox}
+          <button type="button" class="splash-switch" data-splash-reset>Use a different email</button>
+        </div>
+      `;
+      return;
+    }
+
+    const isSignup = AUTH.mode === "signup";
+    el.innerHTML = `
+      <div class="splash-panel">
+        <p class="splash-kicker">${isSignup ? "Free account" : "Welcome back"}</p>
+        <p class="splash-sub">${
+          isSignup
+            ? "One relationship book a day — every book you read stays free forever."
+            : "Enter your email and we’ll send a one-tap sign-in link."
+        }</p>
+        <form class="splash-form" data-splash-form>
+          ${
+            isSignup
+              ? `<input class="splash-field" type="text" name="name" placeholder="Your first name" autocomplete="given-name" value="${esc(AUTH.nameInput)}" required />`
+              : ""
+          }
+          <input class="splash-field" type="email" name="email" placeholder="Your email address" autocomplete="email" value="${esc(AUTH.emailInput)}" required />
+          ${AUTH.error ? `<p class="splash-msg error">${esc(AUTH.error)}</p>` : ""}
+          <button type="submit" class="splash-cta" ${AUTH.busy ? "disabled" : ""}>${
+            AUTH.busy
+              ? "Sending link…"
+              : isSignup
+              ? "Sign up for a free account"
+              : "Send sign-in link"
+          }</button>
+        </form>
+        <button type="button" class="splash-switch" data-splash-mode="${isSignup ? "login" : "signup"}">${
+          isSignup ? "Already have an account? Log in" : "New here? Sign up for a free account"
+        }</button>
+        <button type="button" class="splash-switch" data-skip-splash>Skip splash (test only)</button>
+      </div>
+    `;
   }
 
   function spinePair(en, zh) {
@@ -594,7 +1027,15 @@
       el.innerHTML = spinePair(t.month, "月");
       return;
     }
-    el.innerHTML = spinePair("You", "我");
+    if (STATE.view === "plans") {
+      el.innerHTML = spinePair("Pro", STATE.script === "sc" ? "会员" : "會員");
+      return;
+    }
+    if (STATE.view === "legal") {
+      el.innerHTML = spinePair("Terms", STATE.script === "sc" ? "条款" : "條款");
+      return;
+    }
+    el.innerHTML = spinePair(userName(), "我");
   }
 
   function renderDock() {
@@ -606,16 +1047,18 @@
       ["library", "library", t.library],
       ["favourites", "fav", t.favourites],
       ["calendar", "calendar", t.calendar],
-      ["profile", "you", t.you]
+      ["profile", "you", dockUserName()]
     ];
     dock.innerHTML = tabs
-      .map(
-        ([view, icon, label]) => `
-      <button type="button" data-go="${view}" ${STATE.view === view ? 'aria-current="page"' : ""}>
+      .map(([view, icon, label]) => {
+        const active =
+          STATE.view === view || (view === "profile" && (STATE.view === "plans" || STATE.view === "legal"));
+        return `
+      <button type="button" data-go="${view}" ${active ? 'aria-current="page"' : ""}>
         ${ICONS[icon]}
         <span>${esc(label)}</span>
-      </button>`
-      )
+      </button>`;
+      })
       .join("");
   }
 
@@ -626,6 +1069,8 @@
     else if (STATE.view === "library") root.innerHTML = libraryHTML();
     else if (STATE.view === "favourites") root.innerHTML = favouritesHTML();
     else if (STATE.view === "calendar") root.innerHTML = calendarHTML();
+    else if (STATE.view === "plans") root.innerHTML = plansHTML();
+    else if (STATE.view === "legal") root.innerHTML = legalHTML();
     else root.innerHTML = profileHTML();
   }
 
@@ -636,6 +1081,7 @@
         <p class="disclaimer">${esc(ui().emptyShelf)}</p>`;
     }
     if (STATE.bookId !== book.id) STATE.bookId = book.id;
+    if (isTodaysDaily(book)) recordUnlocked(book.id);
     const t = ui();
     const bilingual = STATE.bilingual;
     const d = todayIso();
@@ -786,8 +1232,8 @@
           <p>${esc(t.gate)}</p>
           <p class="author" style="margin-top:6px">${esc(bookTitleFlat(gated))}</p>
           <div class="gate-actions">
-            <button type="button" class="export" data-read-pro="${esc(gated.id)}">${esc(t.readAsPro)}</button>
-            <button type="button" class="linkish" data-go="profile">${esc(t.goYou)}</button>
+            <button type="button" class="export" data-go="plans">${esc(t.upgradePro)}</button>
+            <button type="button" class="linkish" data-go="profile">${esc(userName())}</button>
           </div>
         </div>`
       : "";
@@ -925,13 +1371,60 @@
           .join("")}</ul>`
       : `<p class="empty-inspect">${esc(t.weeklyEmpty)}</p>`;
 
+    const isPro = STATE.membership === "pro";
+    const planLabel =
+      isPro && AUTH.user && AUTH.user.plan
+        ? `${t.proMem} · ${AUTH.user.plan === "yearly" ? "Yearly" : "Monthly"}`
+        : isPro
+        ? t.proMem
+        : t.free;
+
+    const membershipAction = isPro
+      ? AUTH.user && AUTH.user.hasBillingPortal
+        ? `<button type="button" class="plan-btn subtle" data-portal>${esc(t.managePro)}</button>`
+        : `<button type="button" class="plan-btn subtle" data-go="plans">${esc(t.pro)}</button>`
+      : `<button type="button" class="plan-btn" data-go="plans">${esc(t.pro)}</button>`;
+
+    const banner = AUTH.banner
+      ? `<div class="banner-note${AUTH.bannerError ? " error" : ""}">${esc(AUTH.banner)}</div>`
+      : "";
+
+    const accountRow = AUTH.user
+      ? `<div class="setting">
+          <div>
+            <span class="kicker">${esc(t.account)}</span>
+            <p>${esc(AUTH.user.email)}</p>
+          </div>
+          <button type="button" class="plan-btn subtle" data-logout>${esc(t.logout)}</button>
+        </div>`
+      : "";
+
     return `
       <header class="row-top">
-        <div class="pills"><span class="pill">Profile <span class="sep">|</span> You</span></div>
+        <div class="pills"><span class="pill">Profile <span class="sep">|</span> ${esc(userName())}</span></div>
       </header>
-      <h1 class="month-name">You</h1>
+      <h1 class="month-name">${esc(userName())}</h1>
       <div class="ornament"><span class="dot"></span></div>
+      ${banner}
 
+      <section class="module profile-weekly">
+        <p class="kicker">${esc(t.weekly)}</p>
+        <div class="metrics">
+          <div class="metric"><b>${stats.books}</b><span>${esc(t.booksRead)}</span></div>
+          <div class="metric"><b>${stats.practices}</b><span>${esc(t.practices)}</span></div>
+        </div>
+        ${list}
+        <textarea class="journal" data-weeknote placeholder="${esc(t.weeklyNotePh)}">${esc(STATE.weeklyNote)}</textarea>
+        <button type="button" class="export" data-export>${esc(t.export)}</button>
+      </section>
+
+      <div class="setting">
+        <div>
+          <span class="kicker">${esc(t.membership)}</span>
+          <p>${esc(planLabel)}</p>
+        </div>
+        ${membershipAction}
+      </div>
       <div class="setting">
         <div>
           <span class="kicker">${esc(t.bilingual)}</span>
@@ -952,36 +1445,179 @@
           <button type="button" data-script="sc" aria-pressed="${STATE.script === "sc"}">Simp</button>
         </div>
       </div>
-      <div class="setting">
-        <div>
-          <span class="kicker">${esc(t.membership)}</span>
-          <p>${esc(STATE.membership === "pro" ? t.proMem : t.free)}</p>
-        </div>
-        <div class="seg">
-          <button type="button" data-mem="free" aria-pressed="${STATE.membership === "free"}">Free</button>
-          <button type="button" data-mem="pro" aria-pressed="${STATE.membership === "pro"}">Pro</button>
-        </div>
+      ${accountRow}
+      <div class="legal-links">
+        <button type="button" data-go="legal">Privacy &amp; Terms</button>
+        <a href="mailto:${esc(SUPPORT_EMAIL)}">Support: ${esc(SUPPORT_EMAIL)}</a>
       </div>
-
-      <section class="module">
-        <p class="kicker">${esc(t.weekly)}</p>
-        <div class="metrics">
-          <div class="metric"><b>${stats.books}</b><span>${esc(t.booksRead)}</span></div>
-          <div class="metric"><b>${stats.practices}</b><span>${esc(t.practices)}</span></div>
-        </div>
-        ${list}
-        <textarea class="journal" data-weeknote placeholder="${esc(t.weeklyNotePh)}">${esc(STATE.weeklyNote)}</textarea>
-        <button type="button" class="export" data-export>${esc(t.export)}</button>
-      </section>
       <p class="disclaimer">${esc(t.disclaimer)}</p>
       <p class="version">Love Brain</p>
     `;
   }
 
+  function plansHTML() {
+    const t = ui();
+    const isPro = STATE.membership === "pro";
+    const err = AUTH.checkoutError
+      ? `<div class="banner-note error">${esc(AUTH.checkoutError)}</div>`
+      : "";
+
+    return `
+      <header class="row-top">
+        <div class="pills"><span class="pill">Membership <span class="sep">|</span> ${esc(t.pro)}</span></div>
+      </header>
+      <button type="button" class="back-link" data-go="profile">← Back to ${esc(userName())}</button>
+      <h1 class="month-name">Love Brain Pro</h1>
+      <div class="ornament"><span class="dot"></span></div>
+      <p class="plans-intro">Unlock the whole library and read whenever you want to, with new books regularly added. Every daily book you read stays free forever.</p>
+      ${err}
+      ${
+        isPro
+          ? `<div class="banner-note">You are already a Pro member. All 250 volumes are unlocked for ${esc(
+              AUTH.user ? AUTH.user.email : ""
+            )}.</div>`
+          : ""
+      }
+      <div class="plans-grid">
+        <article class="plan-card">
+          <div class="plan-card-head">
+            <span class="kicker">Monthly</span>
+          </div>
+          <p class="plan-price">HK$30<span>/ month</span></p>
+          <p class="plan-desc">Full access to all 250 volumes. Cancel anytime.</p>
+          <button type="button" class="splash-cta" data-checkout="monthly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
+            AUTH.checkoutBusy ? "Opening checkout…" : "Choose Monthly"
+          }</button>
+        </article>
+
+        <article class="plan-card featured">
+          <div class="plan-card-head">
+            <span class="kicker">Yearly</span>
+            <span class="plan-badge">Save HK$60</span>
+          </div>
+          <p class="plan-price">HK$300<span>/ year</span></p>
+          <p class="plan-desc">Full access to all 250 volumes for a full year — two months free.</p>
+          <button type="button" class="splash-cta" data-checkout="yearly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
+            AUTH.checkoutBusy ? "Opening checkout…" : "Choose Yearly"
+          }</button>
+        </article>
+      </div>
+      <div class="legal-links">
+        <button type="button" data-go="legal">Privacy &amp; Terms</button>
+        <a href="mailto:${esc(SUPPORT_EMAIL)}">Billing help: ${esc(SUPPORT_EMAIL)}</a>
+      </div>
+      <p class="disclaimer">Secure billing by Stripe. ${esc(t.disclaimer)}</p>
+    `;
+  }
+
+  function legalHTML() {
+    const t = ui();
+    return `
+      <header class="row-top">
+        <div class="pills"><span class="pill">Love Brain <span class="sep">|</span> Privacy &amp; Terms</span></div>
+      </header>
+      <button type="button" class="back-link" data-go="profile">← Back to ${esc(userName())}</button>
+      <h1 class="month-name">Privacy &amp; Terms</h1>
+      <div class="ornament"><span class="dot"></span></div>
+
+      <section class="legal-section">
+        <h2>Privacy</h2>
+        <p>We store only what is needed to run your account: your first name, email address, membership status, and your synced reading progress, saved books, and private notes.</p>
+        <p>We never sell or share your personal details or private reflections. All payment card information is handled directly by Stripe and is never stored on Love Brain’s servers.</p>
+        <p>You can request account or data deletion anytime by emailing <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a>.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>Subscriptions &amp; Cancellation</h2>
+        <p>Free accounts receive one daily read each day, and every daily book you open stays unlocked in your account forever.</p>
+        <p>Love Brain Pro (HK$30/month or HK$300/year) unlocks the entire library and renews automatically through Stripe. You can cancel or switch plans anytime from <strong>Manage</strong> on your profile page, and Pro access continues until the end of your current paid period.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>Editorial Note &amp; Support</h2>
+        <p>${esc(t.disclaimer)}</p>
+        <p>Questions, feedback, or billing support: <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a></p>
+      </section>
+    `;
+  }
+
   function onAppClick(e) {
-    const el = e.target.closest("[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-mem], [data-export], [data-read-pro], [data-save]");
+    const el = e.target.closest(
+      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-skip-splash], [data-dev-magic], [data-checkout], [data-portal], [data-logout]"
+    );
     if (!el) return;
 
+    if (el.hasAttribute("data-skip-splash")) {
+      syncUser({
+        id: 0,
+        email: "guest@test.local",
+        name: "Guest",
+        membership: "free",
+        plan: null,
+        hasBillingPortal: false
+      });
+      AUTH.step = "form";
+      AUTH.error = "";
+      AUTH.devMagicLink = "";
+      const daily = dailyBook();
+      go("reader", daily ? daily.id : undefined);
+      renderSplash();
+      return;
+    }
+    if (el.hasAttribute("data-splash-mode")) {
+      AUTH.mode = el.getAttribute("data-splash-mode") === "login" ? "login" : "signup";
+      AUTH.error = "";
+      renderSplash();
+      return;
+    }
+    if (el.hasAttribute("data-splash-reset")) {
+      AUTH.step = "form";
+      AUTH.error = "";
+      AUTH.devMagicLink = "";
+      renderSplash();
+      return;
+    }
+    if (el.hasAttribute("data-dev-magic")) {
+      const link = AUTH.devMagicLink;
+      if (!link) return;
+      if (link.startsWith("preview://")) {
+        try {
+          const payload = JSON.parse(decodeURIComponent(link.slice("preview://".length)));
+          const user = {
+            id: 1,
+            email: payload.email,
+            name: payload.name,
+            membership: "free",
+            plan: null,
+            hasBillingPortal: false
+          };
+          savePreviewUser(user);
+          syncUser(user);
+          AUTH.step = "form";
+          AUTH.devMagicLink = "";
+          const daily = dailyBook();
+          go("reader", daily ? daily.id : undefined);
+          renderSplash();
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      window.location.href = link;
+      return;
+    }
+    if (el.hasAttribute("data-checkout")) {
+      startCheckout(el.getAttribute("data-checkout"));
+      return;
+    }
+    if (el.hasAttribute("data-portal")) {
+      openBillingPortal();
+      return;
+    }
+    if (el.hasAttribute("data-logout")) {
+      logoutUser();
+      return;
+    }
     if (el.hasAttribute("data-go")) {
       const view = el.getAttribute("data-go");
       if (view === "reader") {
@@ -1002,14 +1638,6 @@
       const on = isSaved(id);
       el.setAttribute("aria-pressed", on ? "true" : "false");
       el.setAttribute("aria-label", on ? ui().saved : ui().save);
-      return;
-    }
-    if (el.hasAttribute("data-read-pro")) {
-      const id = el.getAttribute("data-read-pro");
-      STATE.membership = "pro";
-      STATE.gateId = null;
-      save();
-      go("reader", id);
       return;
     }
     if (el.hasAttribute("data-extra")) {
@@ -1070,20 +1698,45 @@
       render();
       return;
     }
-    if (el.hasAttribute("data-mem")) {
-      STATE.membership = el.getAttribute("data-mem");
-      if (STATE.membership === "pro") STATE.gateId = null;
-      save();
-      render();
-      return;
-    }
     if (el.hasAttribute("data-export")) {
       exportMarkdown();
     }
   }
 
+  function onAppSubmit(e) {
+    const form = e.target.closest("[data-splash-form]");
+    if (!form) return;
+    e.preventDefault();
+    if (AUTH.busy) return;
+    const nameEl = form.querySelector('input[name="name"]');
+    const emailEl = form.querySelector('input[name="email"]');
+    const name = nameEl ? nameEl.value.trim() : "";
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : "";
+    AUTH.nameInput = name;
+    AUTH.emailInput = email;
+    if (AUTH.mode === "signup" && !name) {
+      AUTH.error = "Please enter your first name.";
+      renderSplash();
+      return;
+    }
+    if (!email || !email.includes("@")) {
+      AUTH.error = "Please enter a valid email address.";
+      renderSplash();
+      return;
+    }
+    requestMagicLink(name, email);
+  }
+
   function onAppInput(e) {
     const el = e.target;
+    if (el.matches('input[name="name"]')) {
+      AUTH.nameInput = el.value;
+      return;
+    }
+    if (el.matches('input[name="email"]')) {
+      AUTH.emailInput = el.value;
+      return;
+    }
     if (el.matches("[data-journal]")) {
       patchLog(todayIso(), STATE.bookId, { note: el.value });
       return;
@@ -1166,6 +1819,7 @@
     if (app) {
       app.addEventListener("click", onAppClick);
       app.addEventListener("input", onAppInput);
+      app.addEventListener("submit", onAppSubmit);
     }
     window.addEventListener("hashchange", applyHash);
     try {
@@ -1184,6 +1838,8 @@
       const root = document.getElementById("content");
       if (root) root.innerHTML = `<p class="disclaimer">Love Brain could not open the day’s read.</p>`;
     }
+    renderSplash();
+    bootAuth();
     requestAnimationFrame(() => {
       try {
         paintStipple();
@@ -1191,6 +1847,17 @@
         /* canvas unavailable */
       }
     });
+    if (typeof ResizeObserver !== "undefined" && app) {
+      let roTimer;
+      new ResizeObserver(() => {
+        clearTimeout(roTimer);
+        roTimer = setTimeout(() => {
+          try {
+            paintStipple();
+          } catch {}
+        }, 120);
+      }).observe(app);
+    }
     let resizeTimer;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
@@ -1203,7 +1870,7 @@
       }, 200);
     });
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=0.2.13").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=0.3.0").catch(() => {});
     }
   }
 

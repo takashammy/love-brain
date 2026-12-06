@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1528" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Download Love Brain — Install on iPhone &amp; Android</title>
+    <meta
+      name="description"
+      content="Install the Love Brain reading sanctuary app directly to your iPhone or Android home screen."
+    />
+    <link rel="manifest" href="./manifest.json?v=0.3.0" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      /* If opened inside the already-installed PWA, NEVER show the download page or popup — go straight into the app. */
+      (function () {
+        var isStandalone =
+          (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+          (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) ||
+          window.navigator.standalone === true ||
+          (document.referrer && document.referrer.indexOf("android-app://") === 0);
+        if (isStandalone) {
+          window.location.replace("./index.html");
+        }
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #0b0910;
+        --dusk: #1a1528;
+        --rose: #c4786a;
+        --pollen: #e0b464;
+        --pollen-soft: #e8b896;
+        --ink: #f3e6d8;
+        --ink-dim: rgba(243, 230, 216, 0.72);
+        --ink-faint: rgba(243, 230, 216, 0.48);
+        --line: rgba(243, 230, 216, 0.2);
+        --line-strong: rgba(243, 230, 216, 0.46);
+        --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background:
+          radial-gradient(ellipse 90% 55% at 75% 10%, rgba(196, 120, 106, 0.22) 0%, transparent 58%),
+          radial-gradient(ellipse 80% 50% at 15% 70%, rgba(74, 109, 136, 0.20) 0%, transparent 58%),
+          linear-gradient(180deg, #0b0910 0%, #1a1528 55%, #0d0a14 100%);
+        color: var(--ink);
+        font-family: var(--serif);
+        -webkit-font-smoothing: antialiased;
+        padding: 28px 20px calc(48px + env(safe-area-inset-bottom));
+      }
+
+      .page {
+        width: min(430px, 100%);
+        margin: 0 auto;
+      }
+
+      .desktop-gate {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(ellipse 80% 55% at 70% 15%, rgba(196, 120, 106, 0.22) 0%, transparent 58%),
+          radial-gradient(ellipse 75% 55% at 20% 80%, rgba(74, 109, 136, 0.22) 0%, transparent 58%),
+          #0b0910;
+      }
+
+      .desktop-gate[hidden] { display: none; }
+
+      .desktop-card {
+        width: min(430px, 100%);
+        padding: 32px 26px 26px;
+        border: 1px solid var(--line-strong);
+        border-radius: 16px;
+        background: rgba(24, 19, 38, 0.92);
+        text-align: center;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+      }
+
+      .desktop-card h2 {
+        margin: 8px 0 10px;
+        font-size: 1.8rem;
+        font-weight: 400;
+      }
+
+      .desktop-card p {
+        margin: 0 0 18px;
+        font-size: 0.98rem;
+        line-height: 1.55;
+        color: var(--ink-dim);
+      }
+
+      .url-box {
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(11, 9, 16, 0.65);
+        font-family: var(--sans);
+        font-size: 12px;
+        color: var(--pollen-soft);
+        word-break: break-all;
+        margin-bottom: 14px;
+      }
+
+      .desktop-skip {
+        margin-top: 14px;
+        background: none;
+        border: none;
+        color: var(--ink-faint);
+        font-family: var(--sans);
+        font-size: 11px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 34px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.05rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .brand-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        border: 1px solid var(--line-strong);
+        background: var(--dusk);
+        display: grid;
+        place-items: center;
+      }
+
+      .open-link {
+        font-family: var(--sans);
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 2px;
+      }
+
+      .open-link:hover { color: var(--ink); border-color: var(--line-strong); }
+
+      .kicker {
+        margin: 0 0 12px;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--pollen-soft);
+      }
+
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(2rem, 6vw, 2.8rem);
+        font-weight: 400;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+      }
+
+      .lead {
+        margin: 0 0 26px;
+        font-size: 1.05rem;
+        line-height: 1.6;
+        color: var(--ink-dim);
+      }
+
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 32px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 22px;
+        border-radius: 999px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid var(--ink);
+        background: var(--ink);
+        color: var(--dusk);
+      }
+
+      .btn:hover { opacity: 0.92; }
+
+      .btn-ghost {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--line-strong);
+      }
+
+      .btn-ghost:hover { border-color: var(--ink); }
+
+      .installed-banner {
+        margin: 0 0 24px;
+        padding: 14px 16px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: rgba(224, 180, 100, 0.12);
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink);
+      }
+
+      .installed-banner[hidden] { display: none; }
+
+      .tabs {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 3px;
+        margin-bottom: 18px;
+        background: rgba(14, 10, 22, 0.55);
+      }
+
+      .tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--ink-dim);
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 9px 18px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      .tab-btn[aria-selected="true"] {
+        background: var(--ink);
+        color: var(--dusk);
+      }
+
+      .guide-card {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 24px 22px;
+        background: rgba(22, 17, 36, 0.65);
+      }
+
+      .guide-card[hidden] { display: none; }
+
+      .guide-card h2 {
+        margin: 0 0 6px;
+        font-size: 1.45rem;
+        font-weight: 400;
+      }
+
+      .guide-sub {
+        margin: 0 0 20px;
+        font-family: var(--sans);
+        font-size: 12.5px;
+        color: var(--ink-dim);
+      }
+
+      .steps {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .steps li {
+        display: grid;
+        grid-template-columns: 32px 1fr;
+        gap: 12px;
+        align-items: start;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+
+      .steps li:first-child { padding-top: 0; border-top: none; }
+
+      .step-n {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid var(--line-strong);
+        display: grid;
+        place-items: center;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pollen-soft);
+      }
+
+      .step-body strong {
+        display: block;
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+        color: var(--ink);
+      }
+
+      .step-body p {
+        margin: 0;
+        font-size: 0.96rem;
+        line-height: 1.5;
+        color: var(--ink-dim);
+      }
+
+      .inline-icon {
+        display: inline-flex;
+        vertical-align: -3px;
+        margin: 0 3px;
+        color: var(--pollen-soft);
+      }
+
+      .note {
+        margin: 22px 0 0;
+        font-family: var(--sans);
+        font-size: 11.5px;
+        line-height: 1.55;
+        color: var(--ink-faint);
+      }
+
+      /* Auto Install Pop-Up Modal (Browser only — never shown in installed app) */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: grid;
+        place-items: end center;
+        padding: 18px;
+        background: rgba(6, 5, 10, 0.72);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
+      .modal-backdrop[hidden] { display: none; }
+
+      .modal {
+        width: min(440px, 100%);
+        border: 1px solid var(--line-strong);
+        border-radius: 16px;
+        padding: 24px 22px 22px;
+        background: linear-gradient(180deg, #211932 0%, #151022 100%);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .modal-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .modal-brand h2 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 400;
+        line-height: 1.15;
+      }
+
+      .modal-brand p {
+        margin: 2px 0 0;
+        font-family: var(--sans);
+        font-size: 11px;
+        color: var(--ink-dim);
+      }
+
+      .close-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink-dim);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+
+      .close-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+
+      .modal-steps {
+        margin: 14px 0 18px;
+        padding: 14px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(11, 9, 16, 0.45);
+        font-family: var(--sans);
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--ink-dim);
+      }
+
+      .modal-steps ol {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .modal-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .modal-actions .btn { width: 100%; }
+
+      .modal-switch {
+        text-align: center;
+        font-family: var(--sans);
+        font-size: 11px;
+        color: var(--ink-dim);
+        background: none;
+        border: none;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        padding: 4px;
+      }
+
+      @media (min-width: 600px) {
+        .modal-backdrop { place-items: center; }
+        body { padding-top: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="top-bar">
+        <a class="brand" href="./index.html">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 128 128" fill="none">
+              <path d="M64 88s-20-12.5-20-26.5c0-7.2 5.6-12.8 12.4-12.8 3.9 0 7.6 2.1 7.6 5.6 0-3.5 3.7-5.6 7.6-5.6 6.8 0 12.4 5.6 12.4 12.8C84 75.5 64 88 64 88z" stroke="#e0b464" stroke-width="7" stroke-linejoin="round" fill="#c4786a" fill-opacity="0.35"/>
+            </svg>
+          </span>
+          Love Brain
+        </a>
+        <a class="open-link" href="./index.html">Open in Browser →</a>
+      </div>
+
+      <p class="kicker">Install the App</p>
+      <h1>Save Love Brain to your phone.</h1>
+      <p class="lead">
+        Love Brain installs straight from your browser — no App Store download needed. Follow the quick steps below for iPhone or Android so it opens full-screen from your home screen.
+      </p>
+
+      <div id="installed-banner" class="installed-banner" hidden>
+        Love Brain is installed on your device. Open it directly from your home screen, or tap below to launch it now.
+      </div>
+
+      <div class="cta-row">
+        <button type="button" class="btn" id="page-install-btn">Install Love Brain</button>
+        <a class="btn btn-ghost" href="./index.html">Already installed? Open App</a>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Choose your phone">
+        <button type="button" class="tab-btn" role="tab" id="tab-ios" data-platform="ios" aria-selected="true">Apple (iPhone / iPad)</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-android" data-platform="android" aria-selected="false">Android (Chrome)</button>
+      </div>
+
+      <section class="guide-card" id="panel-ios" role="tabpanel" aria-labelledby="tab-ios">
+        <h2>Install on iPhone or iPad</h2>
+        <p class="guide-sub">Best done in <strong>Safari</strong> (takes about 10 seconds).</p>
+        <ol class="steps">
+          <li>
+            <span class="step-n">1</span>
+            <div class="step-body">
+              <strong>Open this page in Safari</strong>
+              <p>If you tapped this link inside Instagram, WhatsApp, or WeChat, tap the menu in the corner and choose <em>Open in Safari</em> first.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-n">2</span>
+            <div class="step-body">
+              <strong>Tap the Share button</strong>
+              <p>
+                Tap the Share icon
+                <span class="inline-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+                </span>
+                at the bottom of Safari.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="step-n">3</span>
+            <div class="step-body">
+              <strong>Tap “Add to Home Screen”</strong>
+              <p>Scroll down the Share sheet, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong> in the top-right corner.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-n">4</span>
+            <div class="step-body">
+              <strong>Open Love Brain from your home screen</strong>
+              <p>Tap the Love Brain icon on your phone. Once installed, you’ll go straight into the app and never see this install prompt again.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="guide-card" id="panel-android" role="tabpanel" aria-labelledby="tab-android" hidden>
+        <h2>Install on Android</h2>
+        <p class="guide-sub">Best done in <strong>Google Chrome</strong> (takes about 5 seconds).</p>
+        <ol class="steps">
+          <li>
+            <span class="step-n">1</span>
+            <div class="step-body">
+              <strong>Tap “Install Love Brain” above</strong>
+              <p>If Chrome shows the instant install prompt, tap <strong>Install</strong> and Love Brain will appear on your home screen automatically.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-n">2</span>
+            <div class="step-body">
+              <strong>Or open Chrome’s menu</strong>
+              <p>
+                If you don’t see the instant button, tap the three-dot menu
+                <span class="inline-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </span>
+                in the top-right corner of Chrome.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="step-n">3</span>
+            <div class="step-body">
+              <strong>Tap “Install app” or “Add to Home screen”</strong>
+              <p>Confirm by tapping <strong>Install</strong>. The Love Brain icon will be added alongside your other apps.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-n">4</span>
+            <div class="step-body">
+              <strong>Open Love Brain from your home screen</strong>
+              <p>Launch Love Brain from your home screen for the full-screen experience — this download page will never pop up inside the installed app.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <p class="note">Need help installing? Email <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);text-decoration:none;">support@havengrouphk.com</a>.</p>
+    </main>
+
+    <!-- Shown automatically when opened from a computer browser -->
+    <div class="desktop-gate" id="desktop-gate" hidden>
+      <div class="desktop-card">
+        <p class="kicker" style="margin-bottom:6px;">Phone App Only</p>
+        <h2>Open this link on your phone.</h2>
+        <p>Love Brain installs to your iPhone or Android home screen. Copy the link below and open it in Safari or Chrome on your phone.</p>
+        <div class="url-box">https://lovebrainapp.havengrouphk.com/download</div>
+        <button type="button" class="btn" id="copy-download-link" style="width:100%;">Copy Link for Your Phone</button>
+        <button type="button" class="desktop-skip" id="desktop-download-skip">Preview mobile install popup anyway</button>
+      </div>
+    </div>
+
+    <!-- Install Pop-Up (shown automatically on /download in a browser; never shown after app is installed) -->
+    <div class="modal-backdrop" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-brand">
+            <span class="brand-icon" aria-hidden="true" style="width:42px;height:42px;border-radius:10px;">
+              <svg width="24" height="24" viewBox="0 0 128 128" fill="none">
+                <path d="M64 88s-20-12.5-20-26.5c0-7.2 5.6-12.8 12.4-12.8 3.9 0 7.6 2.1 7.6 5.6 0-3.5 3.7-5.6 7.6-5.6 6.8 0 12.4 5.6 12.4 12.8C84 75.5 64 88 64 88z" stroke="#e0b464" stroke-width="7" stroke-linejoin="round" fill="#c4786a" fill-opacity="0.35"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="modal-title">Install Love Brain</h2>
+              <p id="modal-subtitle">Add to your home screen for the full app experience</p>
+            </div>
+          </div>
+          <button type="button" class="close-btn" id="modal-close" aria-label="Close install popup">×</button>
+        </div>
+
+        <div class="modal-steps" id="modal-steps"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn" id="modal-primary-btn">Install Love Brain</button>
+          <button type="button" class="modal-switch" id="modal-switch-btn">Switch to Android instructions</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var INSTALLED_KEY = "lb.pwaInstalled.v1";
+        var deferredPrompt = null;
+
+        function isStandaloneApp() {
+          return (
+            (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+            (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) ||
+            window.navigator.standalone === true ||
+            (document.referrer && document.referrer.indexOf("android-app://") === 0)
+          );
+        }
+
+        function isAlreadyMarkedInstalled() {
+          try {
+            return localStorage.getItem(INSTALLED_KEY) === "1";
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function markInstalled() {
+          try {
+            localStorage.setItem(INSTALLED_KEY, "1");
+          } catch (e) {}
+          var modal = document.getElementById("install-modal");
+          if (modal) modal.hidden = true;
+          var banner = document.getElementById("installed-banner");
+          if (banner) banner.hidden = false;
+        }
+
+        if (isStandaloneApp()) {
+          window.location.replace("./index.html");
+          return;
+        }
+
+        var ua = navigator.userAgent || "";
+        var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var isAndroid = /Android/i.test(ua);
+        var activePlatform = isAndroid ? "android" : "ios";
+
+        var tabIos = document.getElementById("tab-ios");
+        var tabAndroid = document.getElementById("tab-android");
+        var panelIos = document.getElementById("panel-ios");
+        var panelAndroid = document.getElementById("panel-android");
+        var modal = document.getElementById("install-modal");
+        var modalSteps = document.getElementById("modal-steps");
+        var modalPrimaryBtn = document.getElementById("modal-primary-btn");
+        var modalSwitchBtn = document.getElementById("modal-switch-btn");
+        var pageInstallBtn = document.getElementById("page-install-btn");
+        var modalClose = document.getElementById("modal-close");
+
+        function setPlatform(p) {
+          activePlatform = p === "android" ? "android" : "ios";
+          var iosOn = activePlatform === "ios";
+          tabIos.setAttribute("aria-selected", iosOn ? "true" : "false");
+          tabAndroid.setAttribute("aria-selected", iosOn ? "false" : "true");
+          panelIos.hidden = !iosOn;
+          panelAndroid.hidden = iosOn;
+          renderModalBody();
+        }
+
+        function renderModalBody() {
+          if (activePlatform === "ios") {
+            modalSteps.innerHTML =
+              "<strong style='color:var(--ink)'>On iPhone / iPad (Safari):</strong>" +
+              "<ol>" +
+              "<li>Make sure this page is open in <strong>Safari</strong>.</li>" +
+              "<li>Tap the <strong>Share</strong> button at the bottom of your screen.</li>" +
+              "<li>Tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>" +
+              "</ol>";
+            modalPrimaryBtn.textContent = "Got It — Show Full Guide";
+            modalSwitchBtn.textContent = "Using Android instead? View Android steps";
+          } else {
+            if (deferredPrompt) {
+              modalSteps.innerHTML =
+                "<strong style='color:var(--ink)'>Ready to install on Android:</strong>" +
+                "<ol>" +
+                "<li>Tap <strong>Install Love Brain</strong> below.</li>" +
+                "<li>Confirm <strong>Install</strong> to save Love Brain to your home screen.</li>" +
+                "</ol>";
+              modalPrimaryBtn.textContent = "Install Love Brain Now";
+            } else {
+              modalSteps.innerHTML =
+                "<strong style='color:var(--ink)'>On Android (Chrome):</strong>" +
+                "<ol>" +
+                "<li>Tap the <strong>⋮ menu</strong> in the top-right corner of Chrome.</li>" +
+                "<li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>" +
+                "<li>Tap <strong>Install</strong> to save Love Brain to your phone.</li>" +
+                "</ol>";
+              modalPrimaryBtn.textContent = "Got It — Show Full Guide";
+            }
+            modalSwitchBtn.textContent = "Using iPhone / iPad instead? View Apple steps";
+          }
+        }
+
+        async function triggerInstallOrPopup() {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            try {
+              var choice = await deferredPrompt.userChoice;
+              if (choice && choice.outcome === "accepted") {
+                markInstalled();
+              }
+            } catch (e) {}
+            deferredPrompt = null;
+            renderModalBody();
+            return;
+          }
+          if (!isStandaloneApp() && !isAlreadyMarkedInstalled()) {
+            renderModalBody();
+            modal.hidden = false;
+          }
+        }
+
+        tabIos.addEventListener("click", function () { setPlatform("ios"); });
+        tabAndroid.addEventListener("click", function () { setPlatform("android"); });
+        modalSwitchBtn.addEventListener("click", function () {
+          setPlatform(activePlatform === "ios" ? "android" : "ios");
+        });
+        modalClose.addEventListener("click", function () { modal.hidden = true; });
+        modal.addEventListener("click", function (e) {
+          if (e.target === modal) modal.hidden = true;
+        });
+
+        modalPrimaryBtn.addEventListener("click", function () {
+          if (deferredPrompt && activePlatform === "android") {
+            triggerInstallOrPopup();
+          } else {
+            modal.hidden = true;
+          }
+        });
+
+        pageInstallBtn.addEventListener("click", triggerInstallOrPopup);
+
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (!isIOS) setPlatform("android");
+          else renderModalBody();
+        });
+
+        window.addEventListener("appinstalled", function () {
+          deferredPrompt = null;
+          markInstalled();
+        });
+
+        setPlatform(activePlatform);
+
+        var isComputer = !isIOS && !isAndroid && !/Mobile|IEMobile|Opera Mini/i.test(ua) && window.innerWidth >= 768;
+        var desktopGate = document.getElementById("desktop-gate");
+        var copyBtn = document.getElementById("copy-download-link");
+        var desktopSkip = document.getElementById("desktop-download-skip");
+
+        if (copyBtn) {
+          copyBtn.addEventListener("click", function () {
+            var u = "https://lovebrainapp.havengrouphk.com/download";
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(u).then(function () {
+                copyBtn.textContent = "Link Copied — Open on Your Phone";
+              });
+            }
+          });
+        }
+
+        function showMobileInstallPopup() {
+          if (isAlreadyMarkedInstalled()) {
+            document.getElementById("installed-banner").hidden = false;
+            modal.hidden = true;
+          } else {
+            setTimeout(function () {
+              if (!isStandaloneApp() && !isAlreadyMarkedInstalled()) {
+                modal.hidden = false;
+              }
+            }, 350);
+          }
+        }
+
+        if (desktopSkip && desktopGate) {
+          desktopSkip.addEventListener("click", function () {
+            desktopGate.hidden = true;
+            showMobileInstallPopup();
+          });
+        }
+
+        /* On a computer browser, direct the user to their phone; on a phone browser, open the install popup automatically. */
+        if (isComputer && desktopGate) {
+          desktopGate.hidden = false;
+          modal.hidden = true;
+        } else {
+          showMobileInstallPopup();
+        }
+
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("./sw.js?v=0.3.0").catch(function () {});
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+api/config.php
+api/*.sqlite
+api/*.sqlite-journal
+api/*.sqlite-wal
+data/
+node_modules/
+package-lock.json
+.DS_Store

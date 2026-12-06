@@ -1,0 +1,32 @@
+# Love Brain — cPanel Apache rules
+
+# Protect private configuration and helper PHP files from direct web access
+<FilesMatch "^(config\.php|config\.example\.php|db\.php|helpers\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<FilesMatch "\.(sqlite|sqlite-wal|sqlite-journal)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Force HTTPS on the live domain & clean /download route
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP_HOST} ^lovebrainapp\.havengrouphk\.com$ [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  RewriteRule ^download/?$ download.html [L]
+</IfModule>
