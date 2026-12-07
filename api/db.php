@@ -247,6 +247,22 @@ function lb_ensure_schema_sqlite(PDO $pdo): void
     if (!$has) {
         $pdo->exec('ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT NULL');
     }
+    $addCol = static function (PDO $db, string $table, string $col, string $def): void {
+        $rows = $db->query("PRAGMA table_info({$table})")->fetchAll();
+        foreach ($rows as $r) {
+            if (($r['name'] ?? '') === $col) {
+                return;
+            }
+        }
+        $db->exec("ALTER TABLE {$table} ADD COLUMN {$col} {$def}");
+    };
+    $addCol($pdo, 'promo_codes', 'promo_type', "TEXT NOT NULL DEFAULT 'app_pro'");
+    $addCol($pdo, 'promo_codes', 'discount_type', 'TEXT DEFAULT NULL');
+    $addCol($pdo, 'promo_codes', 'discount_value', "TEXT NOT NULL DEFAULT ''");
+    $addCol($pdo, 'promo_codes', 'offer_label', "TEXT NOT NULL DEFAULT ''");
+    $addCol($pdo, 'service_bookings', 'whatsapp', "TEXT NOT NULL DEFAULT ''");
+    $addCol($pdo, 'service_bookings', 'promo_code', "TEXT NOT NULL DEFAULT ''");
+    $addCol($pdo, 'service_bookings', 'promo_offer', "TEXT NOT NULL DEFAULT ''");
 }
 
 function lb_ensure_schema_mysql(PDO $pdo): void
@@ -363,4 +379,17 @@ function lb_ensure_schema_mysql(PDO $pdo): void
     if (!$col) {
         $pdo->exec('ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) DEFAULT NULL');
     }
+    $addColMysql = static function (PDO $db, string $table, string $colName, string $def): void {
+        $exists = $db->query("SHOW COLUMNS FROM {$table} LIKE '{$colName}'")->fetch();
+        if (!$exists) {
+            $db->exec("ALTER TABLE {$table} ADD COLUMN {$colName} {$def}");
+        }
+    };
+    $addColMysql($pdo, 'promo_codes', 'promo_type', "VARCHAR(24) NOT NULL DEFAULT 'app_pro'");
+    $addColMysql($pdo, 'promo_codes', 'discount_type', 'VARCHAR(24) DEFAULT NULL');
+    $addColMysql($pdo, 'promo_codes', 'discount_value', "VARCHAR(120) NOT NULL DEFAULT ''");
+    $addColMysql($pdo, 'promo_codes', 'offer_label', "VARCHAR(160) NOT NULL DEFAULT ''");
+    $addColMysql($pdo, 'service_bookings', 'whatsapp', "VARCHAR(40) NOT NULL DEFAULT ''");
+    $addColMysql($pdo, 'service_bookings', 'promo_code', "VARCHAR(64) NOT NULL DEFAULT ''");
+    $addColMysql($pdo, 'service_bookings', 'promo_offer', "VARCHAR(160) NOT NULL DEFAULT ''");
 }

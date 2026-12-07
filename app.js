@@ -669,7 +669,7 @@
     }
   }
 
-  async function submitBooking(serviceType, format, preferredTime, notes) {
+  async function submitBooking(serviceType, whatsapp, preferredTime, notes, promoCode) {
     AUTH.bookingBusy = true;
     AUTH.bookingMsg = "";
     render();
@@ -682,7 +682,7 @@
     }
     const res = await apiFetch("./api/service-book.php", {
       method: "POST",
-      body: { serviceType, format, preferredTime, notes }
+      body: { serviceType, whatsapp, preferredTime, notes, promoCode }
     });
     AUTH.bookingBusy = false;
     if (res.ok && res.data && res.data.booking) {
@@ -1037,7 +1037,7 @@
     const view = parts[0] || "read";
     if (view === "library") return { view: "library" };
     if (view === "services") return { view: "services" };
-    if (view === "favourites" || view === "favorites") return { view: "profile" };
+    if (view === "favourites" || view === "favorites") return { view: "favourites" };
     if (view === "calendar") return { view: "calendar" };
     if (view === "plans" || view === "pro") return { view: "plans" };
     if (view === "legal" || view === "privacy" || view === "terms") return { view: "legal" };
@@ -1246,6 +1246,10 @@
       el.innerHTML = spinePair("Services", STATE.script === "sc" ? "服务" : "服務");
       return;
     }
+    if (STATE.view === "favourites") {
+      el.innerHTML = spinePair("Saved", "收藏");
+      return;
+    }
     if (STATE.view === "calendar") {
       el.innerHTML = spinePair(t.month, "月");
       return;
@@ -1275,7 +1279,7 @@
     dock.innerHTML = tabs
       .map(([view, icon, label]) => {
         const active =
-          STATE.view === view || (view === "profile" && (STATE.view === "plans" || STATE.view === "legal"));
+          STATE.view === view || (view === "profile" && (STATE.view === "plans" || STATE.view === "legal" || STATE.view === "favourites"));
         return `
       <button type="button" data-go="${view}" ${active ? 'aria-current="page"' : ""}>
         ${ICONS[icon]}
@@ -1291,6 +1295,7 @@
     if (STATE.view === "reader") root.innerHTML = readerHTML();
     else if (STATE.view === "library") root.innerHTML = libraryHTML();
     else if (STATE.view === "services") root.innerHTML = servicesHTML();
+    else if (STATE.view === "favourites") root.innerHTML = favouritesHTML();
     else if (STATE.view === "calendar") root.innerHTML = calendarHTML();
     else if (STATE.view === "plans") root.innerHTML = plansHTML();
     else if (STATE.view === "legal") root.innerHTML = legalHTML();
@@ -1491,7 +1496,8 @@
                     <strong>${esc(b.serviceType)}</strong>
                     <span class="booking-status status-${esc(st)}">${esc(label)}</span>
                   </div>
-                  <p class="booking-meta">${esc(b.format)} · ${esc(b.preferredTime)}</p>
+                  <p class="booking-meta">In-Person · ${esc(b.preferredTime)}${b.whatsapp ? ` · WhatsApp ${esc(b.whatsapp)}` : ""}</p>
+                  ${b.promoCode ? `<p class="booking-meta" style="color:#f3d79b;">Promo: ${esc(b.promoCode)}${b.promoOffer ? ` (${esc(b.promoOffer)})` : ""}</p>` : ""}
                   ${b.notes ? `<p class="booking-note">${esc(b.notes)}</p>` : ""}
                 </div>`;
               })
@@ -1501,37 +1507,34 @@
       : "";
 
     return `
-      <div class="coming-soon-wrap">
-        <span class="coming-soon-badge">Coming Soon</span>
-      </div>
       <header class="row-top">
-        <div class="pills"><span class="pill">Services <span class="sep">|</span> Coaching</span></div>
+        <div class="pills"><span class="pill">Services <span class="sep">|</span> Certified Coaching</span></div>
       </header>
       <h1 class="month-name">Life &amp; Relationship Coaching</h1>
       <div class="ornament"><span class="dot"></span></div>
 
       <p class="service-lead">
-        Private, grounded 1-on-1 coaching designed to turn insight into real change — whether you are navigating a relationship, rebuilding after heartbreak, or seeking clearer direction in life.
+        Private, grounded 1-on-1 in-person coaching led by a certified life coach — designed to turn insight into real change, whether you are navigating a relationship, rebuilding after heartbreak, or seeking clearer direction in life.
       </p>
 
       <div class="service-cards">
         <div class="service-card">
           <span class="kicker">Relationship Coaching</span>
-          <p>Understand attachment patterns, strengthen communication, set healthy boundaries, and build deeper emotional intimacy.</p>
+          <p>Work with a certified life coach to understand attachment patterns, strengthen communication, set healthy boundaries, and build deeper emotional intimacy.</p>
         </div>
         <div class="service-card">
           <span class="kicker">Life Coaching</span>
-          <p>Gain clarity on personal goals, emotional habits, confidence, and everyday decisions with structured support.</p>
+          <p>Gain clarity on personal goals, emotional habits, confidence, and everyday decisions with structured 1-on-1 support.</p>
         </div>
         <div class="service-card">
           <span class="kicker">Couples &amp; Healing Sessions</span>
-          <p>A calm, neutral space for partners to reconnect — or compassionate guidance through transitions and letting go.</p>
+          <p>A calm, neutral space for partners to reconnect — or compassionate in-person guidance through transitions and letting go.</p>
         </div>
       </div>
 
       <section class="module" style="margin-top:20px;">
-        <p class="kicker">Early booking request</p>
-        <p class="service-sub">Coaching slots are opening soon. Leave your preference below and we will reach out with available times.</p>
+        <p class="kicker">Book a session</p>
+        <p class="service-sub">All coaching sessions are held in person. Share your preferred time and WhatsApp below and we will confirm your slot.</p>
         ${msgBanner}
         <form class="splash-form" data-booking-form style="margin-top:12px;">
           <select class="splash-field service-select" name="serviceType" required>
@@ -1540,17 +1543,34 @@
             <option value="Couples Session">Couples Session</option>
             <option value="Breakup & Healing Support">Breakup &amp; Healing Support</option>
           </select>
-          <select class="splash-field service-select" name="format" required>
-            <option value="Online (Video / Voice)">Online (Video / Voice)</option>
-            <option value="In-Person (Hong Kong)">In-Person (Hong Kong)</option>
-          </select>
+          <input class="splash-field" type="tel" name="whatsapp" placeholder="WhatsApp number (e.g. +852 9123 4567)" autocomplete="tel" required />
           <input class="splash-field" type="text" name="preferredTime" placeholder="Preferred day &amp; time (e.g. Weekday evenings)" required />
+          <input class="splash-field" type="text" name="promoCode" placeholder="Promo code (optional)" autocomplete="off" autocapitalize="characters" />
           <textarea class="journal" name="notes" placeholder="What would you like to focus on? (optional)" style="min-height:76px;"></textarea>
-          <button type="submit" class="splash-cta" ${AUTH.bookingBusy ? "disabled" : ""}>${AUTH.bookingBusy ? "Sending request…" : "Request a booking"}</button>
+          <button type="submit" class="splash-cta" ${AUTH.bookingBusy ? "disabled" : ""}>${AUTH.bookingBusy ? "Sending request…" : "Book a session"}</button>
         </form>
       </section>
 
       ${myBookings}
+    `;
+  }
+
+  function favouritesHTML() {
+    const t = ui();
+    const bilingual = STATE.bilingual;
+    const books = savedIds()
+      .map((id) => BOOKS.find((b) => b.id === id))
+      .filter(Boolean);
+    const items = books.map((b) => catalogRowHTML(b, t, bilingual, false)).join("");
+
+    return `
+      <header class="row-top">
+        <div class="pills"><span class="pill">${esc(t.favourites)} <span class="sep">|</span> ${esc(t.saved)}</span></div>
+      </header>
+      <button type="button" class="back-link" data-go="profile">← Back to ${esc(userName())}</button>
+      <h1 class="month-name">${esc(t.favourites)}</h1>
+      <div class="ornament"><span class="dot"></span></div>
+      <ul class="catalog">${items || `<li class="quiet-note">${esc(t.noSaved)}</li>`}</ul>
     `;
   }
 
@@ -1771,28 +1791,17 @@
         <button type="button" class="export" data-export>${esc(t.export)}</button>
       </section>
 
-      <section class="module profile-favs">
-        <p class="kicker">${esc(t.favourites)}</p>
-        ${(() => {
-          const favBooks = savedIds()
-            .map((id) => BOOKS.find((b) => b.id === id))
-            .filter(Boolean);
-          if (!favBooks.length) {
-            return `<p class="empty-inspect">${esc(t.noSaved)}</p>`;
-          }
-          return `<ul class="week-list">${favBooks
-            .map((b) => {
-              const locked = !canRead(b);
-              return `<li>
-                <button type="button" class="week-open" data-open="${esc(b.id)}">
-                  <span>${esc(bookTitleFlat(b))}</span>
-                  ${locked ? `<span class="mark pro">${esc(t.pro)}</span>` : ""}
-                </button>
-              </li>`;
-            })
-            .join("")}</ul>`;
-        })()}
-      </section>
+      <div class="setting">
+        <div>
+          <span class="kicker">${esc(t.favourites)}</span>
+          <p>${(() => {
+            const count = savedIds().filter((id) => BOOKS.some((b) => b.id === id)).length;
+            if (!count) return esc(t.noSaved);
+            return count === 1 ? "1 saved book" : `${count} saved books`;
+          })()}</p>
+        </div>
+        <button type="button" class="plan-btn subtle" data-go="favourites">View</button>
+      </div>
 
       <div class="setting">
         <div>
@@ -2109,16 +2118,23 @@
       e.preventDefault();
       if (AUTH.bookingBusy) return;
       const serviceType = bookForm.querySelector('select[name="serviceType"]').value;
-      const format = bookForm.querySelector('select[name="format"]').value;
+      const whatsapp = bookForm.querySelector('input[name="whatsapp"]').value.trim();
       const preferredTime = bookForm.querySelector('input[name="preferredTime"]').value.trim();
+      const promoCode = bookForm.querySelector('input[name="promoCode"]').value.trim();
       const notes = bookForm.querySelector('textarea[name="notes"]').value.trim();
+      if (!whatsapp || whatsapp.replace(/\D+/g, "").length < 7) {
+        AUTH.bookingMsg = "Please enter a valid WhatsApp number.";
+        AUTH.bookingMsgError = true;
+        render();
+        return;
+      }
       if (!preferredTime) {
         AUTH.bookingMsg = "Please share your preferred day or time.";
         AUTH.bookingMsgError = true;
         render();
         return;
       }
-      submitBooking(serviceType, format, preferredTime, notes);
+      submitBooking(serviceType, whatsapp, preferredTime, notes, promoCode);
       return;
     }
     const promoForm = e.target.closest("[data-promo-form]");

@@ -697,6 +697,7 @@
           promos: [],
           redemptions: [],
           promoBusy: false,
+          promoFormType: "app_pro",
           bookings: [],
           bookingCounts: { total: 0, pending: 0, confirmed: 0, completed: 0, cancelled: 0 },
           bookingFilter: "all",
@@ -770,6 +771,20 @@
           } catch {
             return { ok: false, status: 0, data: null };
           }
+        }
+
+        function whatsappBusinessUrl(raw) {
+          let digits = String(raw || "").replace(/\D+/g, "");
+          if (!digits) return "";
+          if (digits.length === 8) digits = "852" + digits;
+          const ua = navigator.userAgent || "";
+          if (/Android/i.test(ua)) {
+            return "intent://send?phone=" + digits + "#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end";
+          }
+          if (/iPhone|iPad|iPod/i.test(ua)) {
+            return "whatsapp-smb://send?phone=" + digits;
+          }
+          return "https://api.whatsapp.com/send?phone=" + digits;
         }
 
         function planBadgeHTML(m) {
@@ -856,15 +871,32 @@
           e.preventDefault();
           if (STATE.promoBusy) return;
           const code = (document.getElementById("promo-code").value || "").trim().toUpperCase();
-          const days = Number(document.getElementById("promo-days").value || 7);
+          const mode = (document.getElementById("promo-type").value || "app_pro");
+          const valRaw = (document.getElementById("promo-value").value || "").trim();
           const maxUsesRaw = (document.getElementById("promo-max").value || "").trim();
           const expiresDate = (document.getElementById("promo-exp").value || "").trim();
+
+          const payload = {
+            action: "create",
+            code,
+            maxUses: maxUsesRaw === "" ? null : Number(maxUsesRaw),
+            expiresDate
+          };
+          if (mode === "app_pro") {
+            payload.promoType = "app_pro";
+            payload.days = Number(valRaw || 7);
+          } else {
+            payload.promoType = "coaching";
+            payload.discountType = mode === "coaching_percent" ? "percent" : mode === "coaching_fixed" ? "fixed_hkd" : "custom";
+            payload.discountValue = valRaw;
+          }
+
           STATE.promoBusy = true;
           STATE.banner = "";
           render();
           const res = await apiFetch("./api/admin-promos.php", {
             method: "POST",
-            body: { action: "create", code, days, maxUses: maxUsesRaw === "" ? null : Number(maxUsesRaw), expiresDate }
+            body: payload
           });
           STATE.promoBusy = false;
           if (res.ok && res.data) {
@@ -1206,18 +1238,31 @@
         }
 
         function renderPromosPanel() {
+          const mode = STATE.promoFormType || "app_pro";
+          const valMeta =
+            mode === "coaching_percent"
+              ? { label: "% Off", type: "number", ph: "e.g. 20", val: "20" }
+              : mode === "coaching_fixed"
+              ? { label: "HK$ Off", type: "number", ph: "e.g. 200", val: "200" }
+              : mode === "coaching_custom"
+              ? { label: "Money / Offer Details", type: "text", ph: "e.g. First session HK$300", val: "" }
+              : { label: "Pro Days", type: "number", ph: "7", val: "7" };
+
           const codeRows = STATE.promos.length
             ? STATE.promos
                 .map((c) => {
                   const uses = c.maxUses !== null ? `${c.usedCount} / ${c.maxUses}` : `${c.usedCount} / Unlimited`;
                   const exp = c.expiresAt ? fmtDate(c.expiresAt) : "No expiry";
+                  const typePill = c.promoType === "coaching"
+                    ? '<span class="pill pill-gold">Coaching</span>'
+                    : '<span class="pill pill-blue">App Pro</span>';
                   const status = c.active
                     ? '<span class="pill pill-green">Active</span>'
                     : '<span class="pill pill-muted">Off</span>';
                   return `
                     <tr>
                       <td><strong>${esc(c.code)}</strong></td>
-                      <td>${esc(c.days)} ${c.days === 1 ? "day" : "days"}</td>
+                      <td>${typePill} <span style="margin-left:6px;">${esc(c.offerLabel)}</span></td>
                       <td>${esc(uses)}</td>
                       <td>${esc(exp)}</td>
                       <td>${status}</td>
@@ -1252,24 +1297,33 @@
                   `;
                 })
                 .join("")
-            : '<tr><td colspan="6" class="empty">No redemptions yet.</td></tr>';
+            : '<tr><td colspan="6" class="empty">No App Pro redemptions yet.</td></tr>';
 
           return `
             <div class="panel-head">
               <div>
                 <p class="kicker">Promotions</p>
-                <h2>Promo Codes</h2>
+                <h2>Promo Codes (App Pro &amp; Coaching)</h2>
               </div>
             </div>
 
-            <form id="promo-create-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:18px;">
+            <form id="promo-create-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end;margin-bottom:18px;">
               <div class="field" style="margin:0;">
-                <label for="promo-code">Code</label>
-                <input class="input" id="promo-code" type="text" required placeholder="e.g. WELCOME14" style="text-transform:uppercase;" />
+                <label for="promo-type">Type</label>
+                <select class="input" id="promo-type">
+                  <option value="app_pro" ${mode === "app_pro" ? "selected" : ""}>App Pro (Free Days)</option>
+                  <option value="coaching_percent" ${mode === "coaching_percent" ? "selected" : ""}>Coaching (% Off)</option>
+                  <option value="coaching_fixed" ${mode === "coaching_fixed" ? "selected" : ""}>Coaching (HK$ Off)</option>
+                  <option value="coaching_custom" ${mode === "coaching_custom" ? "selected" : ""}>Coaching (Custom Offer)</option>
+                </select>
               </div>
               <div class="field" style="margin:0;">
-                <label for="promo-days">Pro Days</label>
-                <input class="input" id="promo-days" type="number" min="1" max="3650" value="7" required />
+                <label for="promo-code">Code</label>
+                <input class="input" id="promo-code" type="text" required placeholder="e.g. COACH20" style="text-transform:uppercase;" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="promo-value">${esc(valMeta.label)}</label>
+                <input class="input" id="promo-value" type="${esc(valMeta.type)}" ${valMeta.type === "number" ? 'min="1"' : ""} value="${esc(valMeta.val)}" placeholder="${esc(valMeta.ph)}" required />
               </div>
               <div class="field" style="margin:0;">
                 <label for="promo-max">Max Uses (optional)</label>
@@ -1287,7 +1341,7 @@
                 <thead>
                   <tr>
                     <th>Code</th>
-                    <th>Pro Access</th>
+                    <th>Type &amp; Offer</th>
                     <th>Uses</th>
                     <th>Expires</th>
                     <th>Status</th>
@@ -1298,7 +1352,7 @@
               </table>
             </div>
 
-            <p class="kicker" style="margin-bottom:8px;">Recent Redemptions</p>
+            <p class="kicker" style="margin-bottom:8px;">Recent App Pro Redemptions</p>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1344,10 +1398,12 @@
                     <td>
                       <div><strong>${esc(b.userName)}</strong></div>
                       <div class="muted" style="font-size:12px;">${esc(b.userEmail)}</div>
+                      ${b.whatsapp ? `<div style="margin-top:4px;"><a href="${esc(whatsappBusinessUrl(b.whatsapp))}" target="_blank" rel="noopener" style="color:#8ee0b5;font-size:12px;text-decoration:none;border-bottom:1px solid rgba(142,224,181,0.45);">WhatsApp Business: ${esc(b.whatsapp)}</a></div>` : ""}
                     </td>
                     <td>
                       <div><strong>${esc(b.serviceType)}</strong></div>
-                      <div class="muted" style="font-size:12px;">${esc(b.format)}</div>
+                      <div class="muted" style="font-size:12px;">In-Person</div>
+                      ${b.promoCode ? `<div style="margin-top:4px;"><span class="pill pill-gold">${esc(b.promoCode)}${b.promoOffer ? " · " + esc(b.promoOffer) : ""}</span></div>` : ""}
                     </td>
                     <td>
                       <div>${esc(b.preferredTime)}</div>
@@ -1580,6 +1636,13 @@
 
           const promoForm = document.getElementById("promo-create-form");
           if (promoForm) promoForm.addEventListener("submit", handleCreatePromo);
+          const promoTypeSel = document.getElementById("promo-type");
+          if (promoTypeSel) {
+            promoTypeSel.addEventListener("change", (e) => {
+              STATE.promoFormType = e.target.value;
+              render();
+            });
+          }
           root.querySelectorAll("[data-promo-toggle-id]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const id = Number(btn.getAttribute("data-promo-toggle-id"));
@@ -1692,7 +1755,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.3.6").catch(function () {});
+            navigator.serviceWorker.register("./sw.js?v=0.3.7").catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;

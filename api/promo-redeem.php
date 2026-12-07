@@ -33,6 +33,9 @@ $promo = $stmt->fetch();
 if (!$promo || (int)($promo['active'] ?? 0) !== 1) {
     lb_json(['ok' => false, 'error' => 'That promo code is not valid.'], 404);
 }
+if (($promo['promo_type'] ?? 'app_pro') === 'coaching') {
+    lb_json(['ok' => false, 'error' => 'That promo code is for Coaching Services — enter it on the Services tab.'], 400);
+}
 
 if (!empty($promo['expires_at']) && (int)$promo['expires_at'] < $now) {
     lb_json(['ok' => false, 'error' => 'That promo code has expired.'], 400);

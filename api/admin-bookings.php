@@ -17,7 +17,7 @@ if ($method === 'GET') {
 
     $where = $status === 'all' ? '' : 'WHERE status = :status';
     $stmt = $pdo->prepare("
-        SELECT id, user_id, user_name, user_email, service_type, format, preferred_time, notes, status, admin_notes, created_at, updated_at
+        SELECT id, user_id, user_name, user_email, service_type, format, whatsapp, preferred_time, notes, promo_code, promo_offer, status, admin_notes, created_at, updated_at
         FROM service_bookings
         {$where}
         ORDER BY
@@ -52,8 +52,11 @@ if ($method === 'GET') {
             'userEmail' => (string)$r['user_email'],
             'serviceType' => (string)$r['service_type'],
             'format' => (string)$r['format'],
+            'whatsapp' => (string)($r['whatsapp'] ?? ''),
             'preferredTime' => (string)$r['preferred_time'],
             'notes' => (string)$r['notes'],
+            'promoCode' => (string)($r['promo_code'] ?? ''),
+            'promoOffer' => (string)($r['promo_offer'] ?? ''),
             'status' => (string)$r['status'],
             'adminNotes' => (string)$r['admin_notes'],
             'createdAt' => (int)$r['created_at'],

@@ -10,7 +10,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
     $codes = $pdo->query('
-        SELECT id, code, days, max_uses, used_count, active, expires_at, created_at
+        SELECT id, code, promo_type, days, discount_type, discount_value, offer_label, max_uses, used_count, active, expires_at, created_at
         FROM promo_codes
         ORDER BY active DESC, created_at DESC, id DESC
     ')->fetchAll();
@@ -36,10 +36,22 @@ if ($method === 'GET') {
     $now = time();
     $codeList = [];
     foreach ($codes as $c) {
+        $ptype = (string)($c['promo_type'] ?? 'app_pro');
+        $days = (int)($c['days'] ?? 0);
+        $offerLabel = trim((string)($c['offer_label'] ?? ''));
+        if ($offerLabel === '') {
+            $offerLabel = $ptype === 'coaching'
+                ? (trim((string)($c['discount_value'] ?? '')) ?: 'Coaching offer')
+                : ($days . ($days === 1 ? ' day Pro' : ' days Pro'));
+        }
         $codeList[] = [
             'id' => (int)$c['id'],
             'code' => (string)$c['code'],
-            'days' => (int)$c['days'],
+            'promoType' => $ptype,
+            'days' => $days,
+            'discountType' => $c['discount_type'] ?: null,
+            'discountValue' => (string)($c['discount_value'] ?? ''),
+            'offerLabel' => $offerLabel,
             'maxUses' => $c['max_uses'] !== null ? (int)$c['max_uses'] : null,
             'usedCount' => (int)$c['used_count'],
             'active' => (int)$c['active'] === 1,
@@ -84,9 +96,49 @@ if ($action === 'create') {
     if ($code === '' || !preg_match('/^[A-Z0-9_-]{2,40}$/', $code)) {
         lb_json(['ok' => false, 'error' => 'Promo code must be 2–40 letters, numbers, dashes, or underscores.'], 400);
     }
-    $days = (int)($body['days'] ?? 7);
-    if ($days < 1 || $days > 3650) {
-        lb_json(['ok' => false, 'error' => 'Pro days must be between 1 and 3650.'], 400);
+
+    $promoType = strtolower(trim((string)($body['promoType'] ?? 'app_pro')));
+    if (!in_array($promoType, ['app_pro', 'coaching'], true)) {
+        $promoType = 'app_pro';
+    }
+
+    $days = 0;
+    $discountType = null;
+    $discountValue = '';
+    $offerLabel = '';
+
+    if ($promoType === 'app_pro') {
+        $days = (int)($body['days'] ?? 7);
+        if ($days < 1 || $days > 3650) {
+            lb_json(['ok' => false, 'error' => 'Pro days must be between 1 and 3650.'], 400);
+        }
+        $offerLabel = $days . ($days === 1 ? ' day Pro' : ' days Pro');
+    } else {
+        $discountType = strtolower(trim((string)($body['discountType'] ?? 'percent')));
+        if (!in_array($discountType, ['percent', 'fixed_hkd', 'custom'], true)) {
+            $discountType = 'percent';
+        }
+        $discountValue = trim((string)($body['discountValue'] ?? ''));
+        if ($discountType === 'percent') {
+            $pct = (int)$discountValue;
+            if ($pct < 1 || $pct > 100) {
+                lb_json(['ok' => false, 'error' => 'Percentage discount must be between 1% and 100%.'], 400);
+            }
+            $discountValue = (string)$pct;
+            $offerLabel = $pct . '% off';
+        } elseif ($discountType === 'fixed_hkd') {
+            $amt = (int)$discountValue;
+            if ($amt < 1 || $amt > 100000) {
+                lb_json(['ok' => false, 'error' => 'Please enter a valid HK$ discount amount.'], 400);
+            }
+            $discountValue = (string)$amt;
+            $offerLabel = 'HK$' . $amt . ' off';
+        } else {
+            if ($discountValue === '' || strlen($discountValue) > 120) {
+                lb_json(['ok' => false, 'error' => 'Please enter a short offer description (e.g. First session HK$300).'], 400);
+            }
+            $offerLabel = $discountValue;
+        }
     }
 
     $maxUsesRaw = $body['maxUses'] ?? null;
@@ -115,17 +167,21 @@ if ($action === 'create') {
     }
 
     $pdo->prepare('
-        INSERT INTO promo_codes (code, days, max_uses, used_count, active, expires_at, created_at)
-        VALUES (:code, :days, :max_uses, 0, 1, :expires_at, :now)
+        INSERT INTO promo_codes (code, promo_type, days, discount_type, discount_value, offer_label, max_uses, used_count, active, expires_at, created_at)
+        VALUES (:code, :ptype, :days, :dtype, :dval, :olabel, :max_uses, 0, 1, :expires_at, :now)
     ')->execute([
         ':code' => $code,
+        ':ptype' => $promoType,
         ':days' => $days,
+        ':dtype' => $discountType,
+        ':dval' => $discountValue,
+        ':olabel' => $offerLabel,
         ':max_uses' => $maxUses,
         ':expires_at' => $expiresAt,
         ':now' => time(),
     ]);
 
-    lb_json(['ok' => true, 'message' => "Created promo code {$code} ({$days} days Pro)."]);
+    lb_json(['ok' => true, 'message' => "Created promo code {$code} ({$offerLabel})."]);
 }
 
 if ($action === 'toggle') {
