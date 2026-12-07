@@ -445,12 +445,12 @@ button {
 
 .toggle {
   font-family: var(--sans);
-  font-size: 9px;
-  letter-spacing: 0.16em;
+  font-size: 13.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-dim);
   border-bottom: 1px solid var(--line);
-  padding: 0 0 2px;
+  padding: 2px 0 3px;
 }
 
 .toggle:hover {
