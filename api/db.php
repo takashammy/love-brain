@@ -98,23 +98,33 @@ function lb_ensure_master_admin(PDO $pdo): void
 {
     $email = 'martinsham8888@msn.com';
     $now = time();
-    $stmt = $pdo->prepare('SELECT id, membership, name, plan FROM users WHERE email = :email LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, membership, name, plan, password_hash FROM users WHERE email = :email LIMIT 1');
     $stmt->execute([':email' => $email]);
     $row = $stmt->fetch();
     if (!$row) {
         $ins = $pdo->prepare('
-            INSERT INTO users (email, name, membership, plan, created_at, updated_at)
-            VALUES (:email, :name, :membership, :plan, :created_at, :updated_at)
+            INSERT INTO users (email, name, membership, plan, password_hash, created_at, updated_at)
+            VALUES (:email, :name, :membership, :plan, :ph, :created_at, :updated_at)
         ');
         $ins->execute([
             ':email' => $email,
             ':name' => 'Martin',
             ':membership' => 'pro',
             ':plan' => 'admin',
+            ':ph' => password_hash('88888888', PASSWORD_DEFAULT),
             ':created_at' => $now,
             ':updated_at' => $now,
         ]);
-    } elseif (($row['membership'] ?? '') !== 'pro' || ($row['plan'] ?? '') !== 'admin' || trim((string)($row['name'] ?? '')) === '') {
+        return;
+    }
+    // Seed the starter password ONLY when none exists yet, so a changed password is never overwritten.
+    if (empty($row['password_hash'])) {
+        $pdo->prepare('UPDATE users SET password_hash = :ph WHERE id = :id')->execute([
+            ':ph' => password_hash('88888888', PASSWORD_DEFAULT),
+            ':id' => (int)$row['id'],
+        ]);
+    }
+    if (($row['membership'] ?? '') !== 'pro' || ($row['plan'] ?? '') !== 'admin' || trim((string)($row['name'] ?? '')) === '') {
         $upd = $pdo->prepare('
             UPDATE users
             SET name = :name, membership = :membership, plan = :plan, updated_at = :now
@@ -168,7 +178,20 @@ function lb_ensure_schema_sqlite(PDO $pdo): void
             updated_at INTEGER NOT NULL,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
     ");
+    $cols = $pdo->query('PRAGMA table_info(users)')->fetchAll();
+    $has = false;
+    foreach ($cols as $c) {
+        if (($c['name'] ?? '') === 'password_hash') { $has = true; }
+    }
+    if (!$has) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT NULL');
+    }
 }
 
 function lb_ensure_schema_mysql(PDO $pdo): void
@@ -222,4 +245,18 @@ function lb_ensure_schema_mysql(PDO $pdo): void
             CONSTRAINT fk_user_state_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            email VARCHAR(255) NOT NULL,
+            created_at BIGINT NOT NULL,
+            INDEX idx_login_email (email, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $col = $pdo->query("SHOW COLUMNS FROM users LIKE 'password_hash'")->fetch();
+    if (!$col) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) DEFAULT NULL');
+    }
 }

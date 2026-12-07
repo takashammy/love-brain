@@ -97,6 +97,10 @@
     checkoutBusyPlan: "",
     checkoutError: "",
     portalBusy: false,
+    pwOpen: false,
+    pwBusy: false,
+    pwMsg: "",
+    pwMsgError: false,
     localFallback: false
   };
 
@@ -114,16 +118,20 @@
       signupKicker: "Free account",
       loginKicker: "Welcome back",
       signupSub: "One relationship book a day — every book you read stays free forever.",
-      loginSub: "Enter your email and we’ll send a one-tap sign-in link.",
+      loginSub: "Log in with your email and password.",
       namePh: "Your first name",
       emailPh: "Your email address",
-      sending: "Sending link…",
+      passPh: "Password",
+      passPhNew: "Create a password (8+ characters)",
+      sending: "Please wait…",
       signupCta: "Sign up for a free account",
-      loginCta: "Send sign-in link",
+      loginCta: "Log in",
       toLogin: "Already have an account? Log in",
       toSignup: "New here? Sign up for a free account",
       errName: "Please enter your first name.",
-      errEmail: "Please enter a valid email address."
+      errEmail: "Please enter a valid email address.",
+      errPass: "Your password must be at least 8 characters.",
+      errPassEmpty: "Please enter your password."
     },
     tc: {
       brand: "戀愛腦",
@@ -138,16 +146,20 @@
       signupKicker: "免費帳戶",
       loginKicker: "歡迎回來",
       signupSub: "每天一本親密關係好書 — 讀過的每日免費書將永久保留。",
-      loginSub: "輸入你的電郵地址，我們會寄送一鍵登入連結給你。",
+      loginSub: "使用電郵地址及密碼登入。",
       namePh: "你的名字",
       emailPh: "你的電郵地址",
-      sending: "正在寄送連結…",
+      passPh: "密碼",
+      passPhNew: "建立密碼（至少 8 個字元）",
+      sending: "請稍候…",
       signupCta: "免費註冊帳戶",
-      loginCta: "發送登入連結",
+      loginCta: "登入",
       toLogin: "已有帳戶？立即登入",
       toSignup: "新用戶？免費註冊帳戶",
       errName: "請輸入你的名字。",
-      errEmail: "請輸入有效的電郵地址。"
+      errEmail: "請輸入有效的電郵地址。",
+      errPass: "密碼至少需要 8 個字元。",
+      errPassEmpty: "請輸入密碼。"
     }
   };
 
@@ -535,47 +547,77 @@
     renderSplash();
   }
 
-  async function requestMagicLink(name, email) {
+  async function submitAuth(name, email, password) {
     AUTH.busy = true;
     AUTH.error = "";
-    AUTH.devMagicLink = "";
     renderSplash();
 
-    if (AUTH.localFallback) {
-      const existing = loadPreviewUser();
-      const finalName = name || (existing && existing.name) || email.split("@")[0] || "Reader";
-      AUTH.busy = false;
-      AUTH.step = "sent";
-      AUTH.devMagicLink = "preview://" + encodeURIComponent(JSON.stringify({ name: finalName, email }));
-      renderSplash();
-      return;
-    }
-
-    const res = await apiFetch("./api/auth-request.php", {
+    const isSignup = AUTH.mode === "signup";
+    const res = await apiFetch(isSignup ? "./api/auth-signup.php" : "./api/auth-login.php", {
       method: "POST",
-      body: { name, email, mode: AUTH.mode }
+      body: isSignup ? { name, email, password } : { email, password }
     });
 
     if (res.unavailable) {
+      // Local preview (no server): accept the details so the interface can be explored.
       AUTH.localFallback = true;
-      const finalName = name || email.split("@")[0] || "Reader";
+      const isAdmin = email === MASTER_ADMIN_EMAIL;
+      const user = {
+        id: isAdmin ? 1 : 2,
+        email,
+        name: isAdmin ? "Martin" : name || email.split("@")[0] || "Reader",
+        membership: isAdmin ? "pro" : "free",
+        plan: isAdmin ? "admin" : null,
+        hasBillingPortal: false
+      };
+      savePreviewUser(user);
       AUTH.busy = false;
-      AUTH.step = "sent";
-      AUTH.devMagicLink = "preview://" + encodeURIComponent(JSON.stringify({ name: finalName, email }));
+      syncUser(user);
+      const daily = dailyBook();
+      go("reader", daily ? daily.id : undefined);
       renderSplash();
       return;
     }
 
     AUTH.busy = false;
-    if (!res.ok) {
-      AUTH.error = (res.data && res.data.error) || "Could not send your sign-in link. Please try again.";
+    if (res.ok && res.data && res.data.user) {
+      syncUser(res.data.user);
+      await pullRemoteState();
+      AUTH.step = "form";
+      const daily = dailyBook();
+      go("reader", daily ? daily.id : undefined);
       renderSplash();
       return;
     }
-
-    AUTH.step = "sent";
-    AUTH.devMagicLink = (res.data && res.data.devMagicLink) || "";
+    AUTH.error = (res.data && res.data.error) || "Something went wrong. Please try again.";
     renderSplash();
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    AUTH.pwBusy = true;
+    AUTH.pwMsg = "";
+    render();
+    if (AUTH.localFallback) {
+      AUTH.pwBusy = false;
+      AUTH.pwMsg = "Password changes work once the app is running on your server.";
+      AUTH.pwMsgError = true;
+      render();
+      return;
+    }
+    const res = await apiFetch("./api/password-change.php", {
+      method: "POST",
+      body: { currentPassword, newPassword }
+    });
+    AUTH.pwBusy = false;
+    if (res.ok) {
+      AUTH.pwOpen = false;
+      AUTH.pwMsg = "Password updated.";
+      AUTH.pwMsgError = false;
+    } else {
+      AUTH.pwMsg = (res.data && res.data.error) || "Could not update your password.";
+      AUTH.pwMsgError = true;
+    }
+    render();
   }
 
   async function logoutUser() {
@@ -1076,6 +1118,7 @@
               : ""
           }
           <input class="splash-field" type="email" name="email" placeholder="${esc(s.emailPh)}" autocomplete="email" value="${esc(AUTH.emailInput)}" required />
+          <input class="splash-field" type="password" name="password" placeholder="${esc(isSignup ? s.passPhNew : s.passPh)}" autocomplete="${isSignup ? "new-password" : "current-password"}" required />
           ${AUTH.error ? `<p class="splash-msg error">${esc(AUTH.error)}</p>` : ""}
           <button type="submit" class="splash-cta" ${AUTH.busy ? "disabled" : ""}>${esc(
             AUTH.busy ? s.sending : isSignup ? s.signupCta : s.loginCta
@@ -1522,7 +1565,23 @@
             <p>${esc(AUTH.user.email)}</p>
           </div>
           <button type="button" class="plan-btn subtle" data-logout>${esc(t.logout)}</button>
-        </div>`
+        </div>
+        <div class="setting">
+          <div>
+            <span class="kicker">Password</span>
+            ${AUTH.pwMsg ? `<p class="banner-note${AUTH.pwMsgError ? " error" : ""}">${esc(AUTH.pwMsg)}</p>` : "<p>••••••••</p>"}
+          </div>
+          <button type="button" class="plan-btn subtle" data-pw-toggle>${AUTH.pwOpen ? "Cancel" : "Change"}</button>
+        </div>
+        ${
+          AUTH.pwOpen
+            ? `<form class="splash-form" data-pw-form style="margin:8px 0 16px;">
+                <input class="splash-field" type="password" name="currentPassword" placeholder="Current password" autocomplete="current-password" required />
+                <input class="splash-field" type="password" name="newPassword" placeholder="New password (8+ characters)" autocomplete="new-password" required />
+                <button type="submit" class="splash-cta" ${AUTH.pwBusy ? "disabled" : ""}>${AUTH.pwBusy ? "Saving…" : "Save new password"}</button>
+              </form>`
+            : ""
+        }`
       : "";
 
     return `
@@ -1687,7 +1746,7 @@
 
   function onAppClick(e) {
     const el = e.target.closest(
-      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout]"
+      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout], [data-pw-toggle]"
     );
     if (!el) return;
 
@@ -1750,6 +1809,12 @@
     }
     if (el.hasAttribute("data-portal")) {
       openBillingPortal();
+      return;
+    }
+    if (el.hasAttribute("data-pw-toggle")) {
+      AUTH.pwOpen = !AUTH.pwOpen;
+      AUTH.pwMsg = "";
+      render();
       return;
     }
     if (el.hasAttribute("data-logout")) {
@@ -1842,6 +1907,21 @@
   }
 
   function onAppSubmit(e) {
+    const pwForm = e.target.closest("[data-pw-form]");
+    if (pwForm) {
+      e.preventDefault();
+      if (AUTH.pwBusy) return;
+      const cur = pwForm.querySelector('input[name="currentPassword"]').value;
+      const next = pwForm.querySelector('input[name="newPassword"]').value;
+      if (next.length < 8) {
+        AUTH.pwMsg = "Your new password must be at least 8 characters.";
+        AUTH.pwMsgError = true;
+        render();
+        return;
+      }
+      changePassword(cur, next);
+      return;
+    }
     const form = e.target.closest("[data-splash-form]");
     if (!form) return;
     e.preventDefault();
@@ -1850,6 +1930,8 @@
     const emailEl = form.querySelector('input[name="email"]');
     const name = nameEl ? nameEl.value.trim() : "";
     const email = emailEl ? emailEl.value.trim().toLowerCase() : "";
+    const passEl = form.querySelector('input[name="password"]');
+    const password = passEl ? passEl.value : "";
     AUTH.nameInput = name;
     AUTH.emailInput = email;
     if (AUTH.mode === "signup" && !name) {
@@ -1862,7 +1944,18 @@
       renderSplash();
       return;
     }
-    requestMagicLink(name, email);
+    const lang = SPLASH_I18N[AUTH.splashLang === "tc" ? "tc" : "en"];
+    if (!password) {
+      AUTH.error = lang.errPassEmpty;
+      renderSplash();
+      return;
+    }
+    if (AUTH.mode === "signup" && password.length < 8) {
+      AUTH.error = lang.errPass;
+      renderSplash();
+      return;
+    }
+    submitAuth(name, email, password);
   }
 
   function onAppInput(e) {

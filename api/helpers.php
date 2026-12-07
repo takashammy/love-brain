@@ -486,3 +486,40 @@ HTML;
     $sent = @mail($toEmail, $subject, $plain, $headers);
     return $sent ? ['ok' => true] : ['ok' => false, 'error' => 'Could not send sign-in email.'];
 }
+
+
+function lb_create_session(PDO $pdo, int $userId): void
+{
+    $now = time();
+    $sessionToken = bin2hex(random_bytes(32));
+    $sessionExpires = $now + LB_SESSION_TTL;
+    $pdo->prepare('
+        INSERT INTO sessions (token_hash, user_id, expires_at, created_at)
+        VALUES (:hash, :user_id, :expires_at, :created_at)
+    ')->execute([
+        ':hash' => hash('sha256', $sessionToken),
+        ':user_id' => $userId,
+        ':expires_at' => $sessionExpires,
+        ':created_at' => $now,
+    ]);
+    lb_set_session_cookie($sessionToken, $sessionExpires);
+}
+
+function lb_valid_password(string $password): bool
+{
+    return strlen($password) >= 8 && strlen($password) <= 200;
+}
+
+/** Block brute-force guessing: max 8 failed attempts per email per 15 minutes. */
+function lb_login_throttled(PDO $pdo, string $email): bool
+{
+    $pdo->prepare('DELETE FROM login_attempts WHERE created_at < :old')->execute([':old' => time() - 3600]);
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE email = :email AND created_at > :since');
+    $stmt->execute([':email' => $email, ':since' => time() - 900]);
+    return (int)$stmt->fetchColumn() >= 8;
+}
+
+function lb_login_failed(PDO $pdo, string $email): void
+{
+    $pdo->prepare('INSERT INTO login_attempts (email, created_at) VALUES (:email, :now)')->execute([':email' => $email, ':now' => time()]);
+}

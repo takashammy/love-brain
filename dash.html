@@ -849,27 +849,27 @@
         async function handleSignInSubmit(e) {
           e.preventDefault();
           const email = STATE.authEmail.trim();
-          if (!email) {
-            STATE.authError = "Please enter your administrator email address.";
+          const passEl = document.getElementById("admin-password");
+          const password = passEl ? passEl.value : "";
+          if (!email || !password) {
+            STATE.authError = "Please enter your administrator email and password.";
             render();
             return;
           }
           STATE.authBusy = true;
           STATE.authError = "";
-          STATE.devMagicLink = "";
           render();
 
-          const res = await apiFetch("./api/auth-request.php", {
+          const res = await apiFetch("./api/auth-login.php", {
             method: "POST",
-            body: { email, mode: "signin", redirect: "dash" }
+            body: { email, password }
           });
           STATE.authBusy = false;
-          if (res.ok && res.data) {
-            STATE.authSent = true;
-            STATE.devMagicLink = res.data.devMagicLink || "";
-          } else {
-            STATE.authError = (res.data && res.data.error) || "Could not send sign-in link right now.";
+          if (res.ok && res.data && res.data.user) {
+            await loadAll();
+            return;
           }
+          STATE.authError = (res.data && res.data.error) || "Could not sign in right now.";
           render();
         }
 
@@ -928,26 +928,19 @@
         }
 
         function renderSignIn() {
-          const devBox = STATE.devMagicLink
-            ? `<div class="notice warn">
-                 Local preview mode is active. Tap below to open your sign-in link directly:
-                 <div style="margin-top:10px;"><a class="btn btn-primary btn-sm" href="${esc(STATE.devMagicLink)}">Open Admin Sign-In Link</a></div>
-               </div>`
-            : "";
-
-          const body = STATE.authSent
-            ? `<p class="muted">If your address is authorized for Master Admin access, a one-tap sign-in link has been prepared for your inbox.</p>
-               ${devBox}
-               <button type="button" class="btn btn-full" id="btn-reset-auth">Use a different email</button>`
-            : `<p class="muted">Enter your authorized administrator email to receive a one-tap sign-in link.</p>
+          const body = `<p class="muted">Sign in with your administrator email and password.</p>
                ${STATE.authError ? `<div class="notice error">${esc(STATE.authError)}</div>` : ""}
                <form id="admin-signin-form">
                  <div class="field">
                    <label for="admin-email">Administrator Email</label>
                    <input class="input" id="admin-email" type="email" autocomplete="email" required placeholder="Enter your admin email" value="${esc(STATE.authEmail)}" />
                  </div>
+                 <div class="field">
+                   <label for="admin-password">Password</label>
+                   <input class="input" id="admin-password" type="password" autocomplete="current-password" required placeholder="Enter your password" />
+                 </div>
                  <button type="submit" class="btn btn-primary btn-full" ${STATE.authBusy ? "disabled" : ""}>
-                   ${STATE.authBusy ? "Sending sign-in link…" : "Send Sign-In Link"}
+                   ${STATE.authBusy ? "Signing in…" : "Sign In"}
                  </button>
                </form>`;
 
@@ -1319,22 +1312,6 @@
         }
 
         async function boot() {
-          const params = new URLSearchParams(window.location.search);
-          const magic = params.get("magic");
-          if (magic) {
-            const cleanUrl = window.location.pathname;
-            window.history.replaceState({}, "", cleanUrl);
-            const verified = await apiFetch("./api/auth-verify.php", {
-              method: "POST",
-              body: { token: magic }
-            });
-            if (!verified.ok) {
-              STATE.authError = (verified.data && verified.data.error) || "This sign-in link has expired. Please request a new one.";
-              STATE.phase = "signin";
-              render();
-              return;
-            }
-          }
           await loadAll();
         }
 
@@ -1346,7 +1323,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.3.2").catch(function () {});
+            navigator.serviceWorker.register("./sw.js?v=0.3.4").catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;
