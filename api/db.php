@@ -223,6 +223,21 @@ function lb_ensure_schema_sqlite(PDO $pdo): void
             FOREIGN KEY (promo_code_id) REFERENCES promo_codes(id) ON DELETE CASCADE,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS service_bookings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            user_name TEXT NOT NULL DEFAULT '',
+            user_email TEXT NOT NULL DEFAULT '',
+            service_type TEXT NOT NULL,
+            format TEXT NOT NULL DEFAULT 'Online',
+            preferred_time TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'pending',
+            admin_notes TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
     ");
     $cols = $pdo->query('PRAGMA table_info(users)')->fetchAll();
     $has = false;
@@ -321,6 +336,26 @@ function lb_ensure_schema_mysql(PDO $pdo): void
             INDEX idx_redemption_user (user_id),
             CONSTRAINT fk_redemption_promo FOREIGN KEY (promo_code_id) REFERENCES promo_codes(id) ON DELETE CASCADE,
             CONSTRAINT fk_redemption_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS service_bookings (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_id INT UNSIGNED NOT NULL,
+            user_name VARCHAR(120) NOT NULL DEFAULT '',
+            user_email VARCHAR(255) NOT NULL DEFAULT '',
+            service_type VARCHAR(80) NOT NULL,
+            format VARCHAR(40) NOT NULL DEFAULT 'Online',
+            preferred_time VARCHAR(160) NOT NULL DEFAULT '',
+            notes TEXT NOT NULL,
+            status VARCHAR(24) NOT NULL DEFAULT 'pending',
+            admin_notes TEXT NOT NULL,
+            created_at BIGINT NOT NULL,
+            updated_at BIGINT NOT NULL,
+            INDEX idx_bookings_status (status, created_at),
+            INDEX idx_bookings_user (user_id),
+            CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 

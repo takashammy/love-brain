@@ -1532,3 +1532,115 @@ html.en-only .cn-only {
     transition: none !important;
   }
 }
+
+
+/* Services page & Profile Favourites */
+.coming-soon-wrap {
+  margin: 0 0 10px;
+}
+.coming-soon-badge {
+  display: inline-block;
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(224, 180, 100, 0.18);
+  border: 1px solid rgba(224, 180, 100, 0.55);
+  color: #f3d79b;
+}
+.service-lead {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ink);
+  margin: 0 0 18px;
+}
+.service-sub {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink-dim);
+  margin: 6px 0 4px;
+}
+.service-cards {
+  display: grid;
+  gap: 10px;
+}
+.service-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+}
+.service-card p {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-dim);
+}
+.service-select {
+  appearance: none;
+  background-color: rgba(20, 17, 32, 0.82);
+  color: var(--ink);
+}
+.service-select option {
+  background: #1a1528;
+  color: #f3e6d8;
+}
+.booking-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.booking-item {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+}
+.booking-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+.booking-meta {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-dim);
+}
+.booking-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink);
+  opacity: 0.88;
+}
+.booking-status {
+  font-family: var(--sans);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.booking-status.status-pending {
+  color: #f3d79b;
+  border-color: rgba(224, 180, 100, 0.5);
+}
+.booking-status.status-confirmed {
+  color: #8ee0b5;
+  border-color: rgba(142, 224, 181, 0.5);
+}
+.booking-status.status-completed {
+  color: #b7c8ff;
+  border-color: rgba(183, 200, 255, 0.45);
+}
+.booking-status.status-cancelled {
+  color: var(--ink-dim);
+}
+.profile-favs {
+  margin-top: 18px;
+}

@@ -18,7 +18,8 @@
     library: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h9.2a2.3 2.3 0 0 1 2.3 2.3V20l-5.4-2.4L6.7 20V6.8A2.3 2.3 0 0 1 9 4.5"/></svg>',
     calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="1.2"/><path d="M4 10h16M8 4v4M16 4v4"/></svg>',
     you: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.1"/><path d="M6.2 19c1.4-2.6 3.4-3.9 5.8-3.9s4.4 1.3 5.8 3.9"/></svg>',
-    fav: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4S4.8 15.2 4.8 9.7A4.35 4.35 0 0 1 9.2 5.4c1.5 0 2.7.8 2.8 2 .2-1.2 1.4-2 2.8-2a4.35 4.35 0 0 1 4.4 4.3c0 5.5-7.2 10.7-7.2 10.7z"/></svg>'
+    fav: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4S4.8 15.2 4.8 9.7A4.35 4.35 0 0 1 9.2 5.4c1.5 0 2.7.8 2.8 2 .2-1.2 1.4-2 2.8-2a4.35 4.35 0 0 1 4.4 4.3c0 5.5-7.2 10.7-7.2 10.7z"/></svg>',
+    services: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.4 8.6l-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1z"/></svg>'
   };
 
   /* Chrome is English-only. Chinese is editorial (titles, quotes, body, resonance). */
@@ -26,6 +27,7 @@
     read: "Read",
     library: "Library",
     favourites: "Favourites",
+    services: "Services",
     calendar: "Calendar",
     you: "You",
     coreThesis: "Core thesis",
@@ -105,6 +107,11 @@
     promoBusy: false,
     promoMsg: "",
     promoMsgError: false,
+    bookings: [],
+    bookingsLoaded: false,
+    bookingBusy: false,
+    bookingMsg: "",
+    bookingMsgError: false,
     localFallback: false
   };
 
@@ -652,6 +659,44 @@
     render();
   }
 
+  async function loadMyBookings() {
+    if (AUTH.localFallback || !AUTH.user) return;
+    const res = await apiFetch("./api/service-book.php", { method: "GET" });
+    AUTH.bookingsLoaded = true;
+    if (res.ok && res.data && Array.isArray(res.data.bookings)) {
+      AUTH.bookings = res.data.bookings;
+      if (STATE.view === "services") render();
+    }
+  }
+
+  async function submitBooking(serviceType, format, preferredTime, notes) {
+    AUTH.bookingBusy = true;
+    AUTH.bookingMsg = "";
+    render();
+    if (AUTH.localFallback) {
+      AUTH.bookingBusy = false;
+      AUTH.bookingMsg = "Booking requests save once the app is connected to your server.";
+      AUTH.bookingMsgError = true;
+      render();
+      return;
+    }
+    const res = await apiFetch("./api/service-book.php", {
+      method: "POST",
+      body: { serviceType, format, preferredTime, notes }
+    });
+    AUTH.bookingBusy = false;
+    if (res.ok && res.data && res.data.booking) {
+      AUTH.bookings = [res.data.booking, ...AUTH.bookings];
+      AUTH.bookingsLoaded = true;
+      AUTH.bookingMsg = res.data.message || "Booking request received.";
+      AUTH.bookingMsgError = false;
+    } else {
+      AUTH.bookingMsg = (res.data && res.data.error) || "Could not submit your booking request.";
+      AUTH.bookingMsgError = true;
+    }
+    render();
+  }
+
   async function logoutUser() {
     if (AUTH.localFallback) {
       savePreviewUser(null);
@@ -991,7 +1036,8 @@
     const parts = raw.split("/").filter(Boolean);
     const view = parts[0] || "read";
     if (view === "library") return { view: "library" };
-    if (view === "favourites" || view === "favorites") return { view: "favourites" };
+    if (view === "services") return { view: "services" };
+    if (view === "favourites" || view === "favorites") return { view: "profile" };
     if (view === "calendar") return { view: "calendar" };
     if (view === "plans" || view === "pro") return { view: "plans" };
     if (view === "legal" || view === "privacy" || view === "terms") return { view: "legal" };
@@ -1023,6 +1069,7 @@
     STATE.gateId = null;
     if (view !== "plans") AUTH.checkoutError = "";
     if (bookId) STATE.bookId = bookId;
+    if (view === "services" && !AUTH.bookingsLoaded) loadMyBookings();
     if (view === "reader") {
       const book = resolveBook(STATE.bookId);
       if (book) STATE.bookId = book.id;
@@ -1195,8 +1242,8 @@
       el.innerHTML = spinePair("Category", catCn);
       return;
     }
-    if (STATE.view === "favourites") {
-      el.innerHTML = spinePair("Saved", "收藏");
+    if (STATE.view === "services") {
+      el.innerHTML = spinePair("Services", STATE.script === "sc" ? "服务" : "服務");
       return;
     }
     if (STATE.view === "calendar") {
@@ -1221,7 +1268,7 @@
     const tabs = [
       ["reader", "read", t.read],
       ["library", "library", t.library],
-      ["favourites", "fav", t.favourites],
+      ["services", "services", t.services],
       ["calendar", "calendar", t.calendar],
       ["profile", "you", dockUserName()]
     ];
@@ -1243,7 +1290,7 @@
     if (!root) return;
     if (STATE.view === "reader") root.innerHTML = readerHTML();
     else if (STATE.view === "library") root.innerHTML = libraryHTML();
-    else if (STATE.view === "favourites") root.innerHTML = favouritesHTML();
+    else if (STATE.view === "services") root.innerHTML = servicesHTML();
     else if (STATE.view === "calendar") root.innerHTML = calendarHTML();
     else if (STATE.view === "plans") root.innerHTML = plansHTML();
     else if (STATE.view === "legal") root.innerHTML = legalHTML();
@@ -1426,19 +1473,84 @@
     `;
   }
 
-  function favouritesHTML() {
-    const t = ui();
-    const bilingual = STATE.bilingual;
-    const books = savedIds()
-      .map((id) => BOOKS.find((b) => b.id === id))
-      .filter(Boolean);
-    const items = books.map((b) => catalogRowHTML(b, t, bilingual, false)).join("");
+  function servicesHTML() {
+    const msgBanner = AUTH.bookingMsg
+      ? `<div class="banner-note${AUTH.bookingMsgError ? " error" : ""}">${esc(AUTH.bookingMsg)}</div>`
+      : "";
+
+    const myBookings = AUTH.bookings.length
+      ? `<section class="module" style="margin-top:22px;">
+          <p class="kicker">Your booking requests</p>
+          <div class="booking-list">
+            ${AUTH.bookings
+              .map((b) => {
+                const st = String(b.status || "pending");
+                const label = st.charAt(0).toUpperCase() + st.slice(1);
+                return `<div class="booking-item">
+                  <div class="booking-item-top">
+                    <strong>${esc(b.serviceType)}</strong>
+                    <span class="booking-status status-${esc(st)}">${esc(label)}</span>
+                  </div>
+                  <p class="booking-meta">${esc(b.format)} · ${esc(b.preferredTime)}</p>
+                  ${b.notes ? `<p class="booking-note">${esc(b.notes)}</p>` : ""}
+                </div>`;
+              })
+              .join("")}
+          </div>
+        </section>`
+      : "";
 
     return `
+      <div class="coming-soon-wrap">
+        <span class="coming-soon-badge">Coming Soon</span>
+      </div>
       <header class="row-top">
-        <div class="pills"><span class="pill">${esc(t.favourites)} <span class="sep">|</span> ${esc(t.saved)}</span></div>
+        <div class="pills"><span class="pill">Services <span class="sep">|</span> Coaching</span></div>
       </header>
-      <ul class="catalog">${items || `<li class="quiet-note">${esc(t.noSaved)}</li>`}</ul>
+      <h1 class="month-name">Life &amp; Relationship Coaching</h1>
+      <div class="ornament"><span class="dot"></span></div>
+
+      <p class="service-lead">
+        Private, grounded 1-on-1 coaching designed to turn insight into real change — whether you are navigating a relationship, rebuilding after heartbreak, or seeking clearer direction in life.
+      </p>
+
+      <div class="service-cards">
+        <div class="service-card">
+          <span class="kicker">Relationship Coaching</span>
+          <p>Understand attachment patterns, strengthen communication, set healthy boundaries, and build deeper emotional intimacy.</p>
+        </div>
+        <div class="service-card">
+          <span class="kicker">Life Coaching</span>
+          <p>Gain clarity on personal goals, emotional habits, confidence, and everyday decisions with structured support.</p>
+        </div>
+        <div class="service-card">
+          <span class="kicker">Couples &amp; Healing Sessions</span>
+          <p>A calm, neutral space for partners to reconnect — or compassionate guidance through transitions and letting go.</p>
+        </div>
+      </div>
+
+      <section class="module" style="margin-top:20px;">
+        <p class="kicker">Early booking request</p>
+        <p class="service-sub">Coaching slots are opening soon. Leave your preference below and we will reach out with available times.</p>
+        ${msgBanner}
+        <form class="splash-form" data-booking-form style="margin-top:12px;">
+          <select class="splash-field service-select" name="serviceType" required>
+            <option value="Relationship Coaching">Relationship Coaching</option>
+            <option value="Life Coaching">Life Coaching</option>
+            <option value="Couples Session">Couples Session</option>
+            <option value="Breakup & Healing Support">Breakup &amp; Healing Support</option>
+          </select>
+          <select class="splash-field service-select" name="format" required>
+            <option value="Online (Video / Voice)">Online (Video / Voice)</option>
+            <option value="In-Person (Hong Kong)">In-Person (Hong Kong)</option>
+          </select>
+          <input class="splash-field" type="text" name="preferredTime" placeholder="Preferred day &amp; time (e.g. Weekday evenings)" required />
+          <textarea class="journal" name="notes" placeholder="What would you like to focus on? (optional)" style="min-height:76px;"></textarea>
+          <button type="submit" class="splash-cta" ${AUTH.bookingBusy ? "disabled" : ""}>${AUTH.bookingBusy ? "Sending request…" : "Request a booking"}</button>
+        </form>
+      </section>
+
+      ${myBookings}
     `;
   }
 
@@ -1657,6 +1769,29 @@
         ${list}
         <textarea class="journal" data-weeknote placeholder="${esc(t.weeklyNotePh)}">${esc(STATE.weeklyNote)}</textarea>
         <button type="button" class="export" data-export>${esc(t.export)}</button>
+      </section>
+
+      <section class="module profile-favs">
+        <p class="kicker">${esc(t.favourites)}</p>
+        ${(() => {
+          const favBooks = savedIds()
+            .map((id) => BOOKS.find((b) => b.id === id))
+            .filter(Boolean);
+          if (!favBooks.length) {
+            return `<p class="empty-inspect">${esc(t.noSaved)}</p>`;
+          }
+          return `<ul class="week-list">${favBooks
+            .map((b) => {
+              const locked = !canRead(b);
+              return `<li>
+                <button type="button" class="week-open" data-open="${esc(b.id)}">
+                  <span>${esc(bookTitleFlat(b))}</span>
+                  ${locked ? `<span class="mark pro">${esc(t.pro)}</span>` : ""}
+                </button>
+              </li>`;
+            })
+            .join("")}</ul>`;
+        })()}
       </section>
 
       <div class="setting">
@@ -1969,6 +2104,23 @@
   }
 
   function onAppSubmit(e) {
+    const bookForm = e.target.closest("[data-booking-form]");
+    if (bookForm) {
+      e.preventDefault();
+      if (AUTH.bookingBusy) return;
+      const serviceType = bookForm.querySelector('select[name="serviceType"]').value;
+      const format = bookForm.querySelector('select[name="format"]').value;
+      const preferredTime = bookForm.querySelector('input[name="preferredTime"]').value.trim();
+      const notes = bookForm.querySelector('textarea[name="notes"]').value.trim();
+      if (!preferredTime) {
+        AUTH.bookingMsg = "Please share your preferred day or time.";
+        AUTH.bookingMsgError = true;
+        render();
+        return;
+      }
+      submitBooking(serviceType, format, preferredTime, notes);
+      return;
+    }
     const promoForm = e.target.closest("[data-promo-form]");
     if (promoForm) {
       e.preventDefault();
