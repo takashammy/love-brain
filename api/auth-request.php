@@ -60,10 +60,11 @@ if (!empty($cfg['dev_mode'])) {
 
 $sent = lb_send_magic_link_email($email, $displayName, $magicUrl);
 if (!$sent['ok']) {
-    error_log('Love Brain magic-link email failed: ' . ($sent['error'] ?? 'unknown error'));
+    $mailErr = (string)($sent['error'] ?? 'unknown error');
+    error_log('Love Brain magic-link email failed: ' . $mailErr);
     lb_json([
         'ok' => false,
-        'error' => 'We could not send your sign-in email right now. Please try again in a moment.',
+        'error' => 'Email send failed: ' . $mailErr,
     ], 500);
 }
 
