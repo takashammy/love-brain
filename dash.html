@@ -694,6 +694,9 @@
           q: "",
           filter: "all",
           health: null,
+          promos: [],
+          redemptions: [],
+          promoBusy: false,
           busyUserId: null,
           healthBusy: false,
           refreshBusy: false,
@@ -773,6 +776,7 @@
             if (m.plan === "yearly") return '<span class="pill pill-gold">Pro · Yearly</span>';
             if (m.plan === "monthly") return '<span class="pill pill-rose">Pro · Monthly</span>';
             if (m.plan === "manual") return '<span class="pill pill-blue">Pro · Complimentary</span>';
+            if (m.plan === "promo") return '<span class="pill pill-gold">Pro · Promo</span>';
             return '<span class="pill pill-gold">Pro</span>';
           }
           return '<span class="pill pill-muted">Free</span>';
@@ -836,11 +840,86 @@
           render();
         }
 
+        async function loadPromos() {
+          const res = await apiFetch("./api/admin-promos.php", { method: "GET" });
+          if (res.ok && res.data) {
+            STATE.promos = res.data.codes || [];
+            STATE.redemptions = res.data.redemptions || [];
+          }
+        }
+
+        async function handleCreatePromo(e) {
+          e.preventDefault();
+          if (STATE.promoBusy) return;
+          const code = (document.getElementById("promo-code").value || "").trim().toUpperCase();
+          const days = Number(document.getElementById("promo-days").value || 7);
+          const maxUsesRaw = (document.getElementById("promo-max").value || "").trim();
+          const expiresDate = (document.getElementById("promo-exp").value || "").trim();
+          STATE.promoBusy = true;
+          STATE.banner = "";
+          render();
+          const res = await apiFetch("./api/admin-promos.php", {
+            method: "POST",
+            body: { action: "create", code, days, maxUses: maxUsesRaw === "" ? null : Number(maxUsesRaw), expiresDate }
+          });
+          STATE.promoBusy = false;
+          if (res.ok && res.data) {
+            STATE.banner = res.data.message || "Promo code created.";
+            STATE.bannerType = "ok";
+            await loadPromos();
+          } else {
+            STATE.banner = (res.data && res.data.error) || "Could not create promo code.";
+            STATE.bannerType = "error";
+          }
+          render();
+        }
+
+        async function handleTogglePromo(promo) {
+          if (STATE.promoBusy) return;
+          STATE.promoBusy = true;
+          render();
+          const res = await apiFetch("./api/admin-promos.php", {
+            method: "POST",
+            body: { action: "toggle", id: promo.id, active: !promo.active }
+          });
+          STATE.promoBusy = false;
+          if (res.ok && res.data) {
+            STATE.banner = res.data.message || "Promo code updated.";
+            STATE.bannerType = "ok";
+            await loadPromos();
+          } else {
+            STATE.banner = (res.data && res.data.error) || "Could not update promo code.";
+            STATE.bannerType = "error";
+          }
+          render();
+        }
+
+        async function handleDeletePromo(promo) {
+          if (STATE.promoBusy) return;
+          if (!window.confirm("Delete promo code " + promo.code + "? Existing users who already redeemed it will keep their remaining days.")) return;
+          STATE.promoBusy = true;
+          render();
+          const res = await apiFetch("./api/admin-promos.php", {
+            method: "POST",
+            body: { action: "delete", id: promo.id }
+          });
+          STATE.promoBusy = false;
+          if (res.ok && res.data) {
+            STATE.banner = res.data.message || "Promo code deleted.";
+            STATE.bannerType = "ok";
+            await loadPromos();
+          } else {
+            STATE.banner = (res.data && res.data.error) || "Could not delete promo code.";
+            STATE.bannerType = "error";
+          }
+          render();
+        }
+
         async function loadAll() {
           STATE.refreshBusy = true;
           const ok = await loadOverview();
           if (ok) {
-            await Promise.all([loadMembers(), loadHealth()]);
+            await Promise.all([loadMembers(), loadPromos(), loadHealth()]);
           }
           STATE.refreshBusy = false;
           render();
@@ -1072,6 +1151,118 @@
           `;
         }
 
+        function renderPromosPanel() {
+          const codeRows = STATE.promos.length
+            ? STATE.promos
+                .map((c) => {
+                  const uses = c.maxUses !== null ? `${c.usedCount} / ${c.maxUses}` : `${c.usedCount} / Unlimited`;
+                  const exp = c.expiresAt ? fmtDate(c.expiresAt) : "No expiry";
+                  const status = c.active
+                    ? '<span class="pill pill-green">Active</span>'
+                    : '<span class="pill pill-muted">Off</span>';
+                  return `
+                    <tr>
+                      <td><strong>${esc(c.code)}</strong></td>
+                      <td>${esc(c.days)} ${c.days === 1 ? "day" : "days"}</td>
+                      <td>${esc(uses)}</td>
+                      <td>${esc(exp)}</td>
+                      <td>${status}</td>
+                      <td style="text-align:right;white-space:nowrap;">
+                        <button type="button" class="btn btn-sm" data-promo-toggle-id="${esc(c.id)}" ${STATE.promoBusy ? "disabled" : ""}>${c.active ? "Turn Off" : "Turn On"}</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-promo-delete-id="${esc(c.id)}" ${STATE.promoBusy ? "disabled" : ""} style="margin-left:6px;">Delete</button>
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join("")
+            : '<tr><td colspan="6" class="empty">No promo codes yet.</td></tr>';
+
+          const redRows = STATE.redemptions.length
+            ? STATE.redemptions
+                .map((r) => {
+                  const status = r.isActive
+                    ? '<span class="pill pill-gold">Active</span>'
+                    : '<span class="pill pill-muted">Ended</span>';
+                  return `
+                    <tr>
+                      <td>
+                        <div><strong>${esc(r.userName)}</strong></div>
+                        <div class="muted" style="font-size:12px;">${esc(r.userEmail)}</div>
+                      </td>
+                      <td><strong>${esc(r.code)}</strong></td>
+                      <td>${esc(r.days)}d</td>
+                      <td>${esc(fmtDate(r.redeemedAt))}</td>
+                      <td>${esc(fmtDate(r.expiresAt))}</td>
+                      <td>${status}</td>
+                    </tr>
+                  `;
+                })
+                .join("")
+            : '<tr><td colspan="6" class="empty">No redemptions yet.</td></tr>';
+
+          return `
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Promotions</p>
+                <h2>Promo Codes</h2>
+              </div>
+            </div>
+
+            <form id="promo-create-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:18px;">
+              <div class="field" style="margin:0;">
+                <label for="promo-code">Code</label>
+                <input class="input" id="promo-code" type="text" required placeholder="e.g. WELCOME14" style="text-transform:uppercase;" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="promo-days">Pro Days</label>
+                <input class="input" id="promo-days" type="number" min="1" max="3650" value="7" required />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="promo-max">Max Uses (optional)</label>
+                <input class="input" id="promo-max" type="number" min="1" placeholder="Unlimited" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="promo-exp">Expiry Date (optional)</label>
+                <input class="input" id="promo-exp" type="date" />
+              </div>
+              <button type="submit" class="btn btn-primary" ${STATE.promoBusy ? "disabled" : ""}>${STATE.promoBusy ? "Saving…" : "Create Code"}</button>
+            </form>
+
+            <div class="table-wrap" style="margin-bottom:20px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Pro Access</th>
+                    <th>Uses</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>${codeRows}</tbody>
+              </table>
+            </div>
+
+            <p class="kicker" style="margin-bottom:8px;">Recent Redemptions</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Code</th>
+                    <th>Duration</th>
+                    <th>Redeemed</th>
+                    <th>Ends</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>${redRows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+
         function renderDashboard() {
           const st = STATE.stats || {};
           const total = Math.max(0, Number(st.totalUsers || 0));
@@ -1086,6 +1277,7 @@
             { id: "monthly", label: "Monthly" },
             { id: "yearly", label: "Yearly" },
             { id: "manual", label: "Manual Pro" },
+            { id: "promo", label: "Promo Pro" },
             { id: "active7d", label: "Active 7d" }
           ];
 
@@ -1177,7 +1369,7 @@
                 <div class="kpi-card">
                   <div class="kpi-label">Plan Breakdown</div>
                   <div class="kpi-value">${esc(st.monthlyUsers || 0)} <span style="font-size:16px;color:var(--ink-faint);">mo</span> · ${esc(st.yearlyUsers || 0)} <span style="font-size:16px;color:var(--ink-faint);">yr</span></div>
-                  <div class="kpi-sub">${esc(st.manualProUsers || 0)} complimentary · ${esc(st.adminUsers || 0)} admin</div>
+                  <div class="kpi-sub">${esc(st.promoProUsers || 0)} promo · ${esc(st.manualProUsers || 0)} complimentary · ${esc(st.adminUsers || 0)} admin</div>
                 </div>
 
                 <div class="kpi-card">
@@ -1240,6 +1432,10 @@
                 </div>
               </section>
 
+              <section class="panel" aria-label="Promo Codes">
+                ${renderPromosPanel()}
+              </section>
+
               <section class="panel" aria-label="System Health">
                 ${renderHealthPanel()}
               </section>
@@ -1248,6 +1444,23 @@
 
           document.getElementById("btn-refresh").addEventListener("click", loadAll);
           document.getElementById("btn-logout").addEventListener("click", handleLogout);
+
+          const promoForm = document.getElementById("promo-create-form");
+          if (promoForm) promoForm.addEventListener("submit", handleCreatePromo);
+          root.querySelectorAll("[data-promo-toggle-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = Number(btn.getAttribute("data-promo-toggle-id"));
+              const promo = STATE.promos.find((p) => p.id === id);
+              if (promo) handleTogglePromo(promo);
+            });
+          });
+          root.querySelectorAll("[data-promo-delete-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = Number(btn.getAttribute("data-promo-delete-id"));
+              const promo = STATE.promos.find((p) => p.id === id);
+              if (promo) handleDeletePromo(promo);
+            });
+          });
 
           const healthBtn = document.getElementById("btn-health-refresh");
           if (healthBtn) healthBtn.addEventListener("click", loadHealth);
@@ -1323,7 +1536,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.3.4").catch(function () {});
+            navigator.serviceWorker.register("./sw.js?v=0.3.5").catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;

@@ -22,6 +22,7 @@ $userStatsStmt = $pdo->prepare("
         SUM(CASE WHEN membership = 'pro' AND plan = 'monthly' THEN 1 ELSE 0 END) AS monthly_users,
         SUM(CASE WHEN membership = 'pro' AND plan = 'yearly' THEN 1 ELSE 0 END) AS yearly_users,
         SUM(CASE WHEN membership = 'pro' AND plan = 'manual' THEN 1 ELSE 0 END) AS manual_pro_users,
+        SUM(CASE WHEN membership = 'pro' AND plan = 'promo' THEN 1 ELSE 0 END) AS promo_pro_users,
         SUM(CASE WHEN plan = 'admin' THEN 1 ELSE 0 END) AS admin_users,
         SUM(CASE WHEN created_at >= :cutoff7d THEN 1 ELSE 0 END) AS new_users_7d,
         SUM(CASE WHEN created_at >= :cutoff30d THEN 1 ELSE 0 END) AS new_users_30d
@@ -73,6 +74,7 @@ lb_json([
         'monthlyUsers' => $monthlyUsers,
         'yearlyUsers' => $yearlyUsers,
         'manualProUsers' => $manualProUsers,
+        'promoProUsers' => (int)($u['promo_pro_users'] ?? 0),
         'adminUsers' => $adminUsers,
         'estimatedMrrHkd' => $estimatedMrrHkd,
         'estimatedArrHkd' => $estimatedArrHkd,

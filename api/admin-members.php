@@ -12,7 +12,7 @@ lb_require_master_admin($pdo);
 
 $q = trim((string)($_GET['q'] ?? ''));
 $filter = strtolower(trim((string)($_GET['filter'] ?? 'all')));
-$allowedFilters = ['all', 'pro', 'free', 'monthly', 'yearly', 'manual', 'admin', 'active7d'];
+$allowedFilters = ['all', 'pro', 'free', 'monthly', 'yearly', 'manual', 'promo', 'admin', 'active7d'];
 if (!in_array($filter, $allowedFilters, true)) {
     $filter = 'all';
 }
@@ -47,6 +47,8 @@ if ($filter === 'pro') {
     $where[] = "u.membership = 'pro' AND u.plan = 'yearly'";
 } elseif ($filter === 'manual') {
     $where[] = "u.membership = 'pro' AND u.plan = 'manual'";
+} elseif ($filter === 'promo') {
+    $where[] = "u.membership = 'pro' AND u.plan = 'promo'";
 } elseif ($filter === 'admin') {
     $where[] = "u.plan = 'admin'";
 } elseif ($filter === 'active7d') {

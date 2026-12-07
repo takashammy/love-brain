@@ -66,6 +66,7 @@ function lb_db(): PDO
             $pdo->exec('PRAGMA foreign_keys = ON');
             lb_ensure_schema_sqlite($pdo);
             lb_ensure_master_admin($pdo);
+            lb_ensure_default_promo($pdo);
             return $pdo;
         }
 
@@ -82,6 +83,7 @@ function lb_db(): PDO
         ]);
         lb_ensure_schema_mysql($pdo);
         lb_ensure_master_admin($pdo);
+        lb_ensure_default_promo($pdo);
         return $pdo;
     } catch (Throwable $e) {
         http_response_code(503);
@@ -140,6 +142,22 @@ function lb_ensure_master_admin(PDO $pdo): void
     }
 }
 
+function lb_ensure_default_promo(PDO $pdo): void
+{
+    $stmt = $pdo->prepare('SELECT id FROM promo_codes WHERE code = :code LIMIT 1');
+    $stmt->execute([':code' => 'HAVEN']);
+    if (!$stmt->fetch()) {
+        $pdo->prepare('
+            INSERT INTO promo_codes (code, days, max_uses, used_count, active, expires_at, created_at)
+            VALUES (:code, :days, NULL, 0, 1, NULL, :now)
+        ')->execute([
+            ':code' => 'HAVEN',
+            ':days' => 7,
+            ':now' => time(),
+        ]);
+    }
+}
+
 function lb_ensure_schema_sqlite(PDO $pdo): void
 {
     $pdo->exec("
@@ -182,6 +200,28 @@ function lb_ensure_schema_sqlite(PDO $pdo): void
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT NOT NULL,
             created_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS promo_codes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL UNIQUE,
+            days INTEGER NOT NULL DEFAULT 7,
+            max_uses INTEGER DEFAULT NULL,
+            used_count INTEGER NOT NULL DEFAULT 0,
+            active INTEGER NOT NULL DEFAULT 1,
+            expires_at INTEGER DEFAULT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS promo_redemptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            promo_code_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            code TEXT NOT NULL,
+            days INTEGER NOT NULL,
+            redeemed_at INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL,
+            UNIQUE (promo_code_id, user_id),
+            FOREIGN KEY (promo_code_id) REFERENCES promo_codes(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
     ");
     $cols = $pdo->query('PRAGMA table_info(users)')->fetchAll();
@@ -252,6 +292,35 @@ function lb_ensure_schema_mysql(PDO $pdo): void
             email VARCHAR(255) NOT NULL,
             created_at BIGINT NOT NULL,
             INDEX idx_login_email (email, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS promo_codes (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            code VARCHAR(64) NOT NULL UNIQUE,
+            days INT UNSIGNED NOT NULL DEFAULT 7,
+            max_uses INT UNSIGNED DEFAULT NULL,
+            used_count INT UNSIGNED NOT NULL DEFAULT 0,
+            active TINYINT(1) NOT NULL DEFAULT 1,
+            expires_at BIGINT DEFAULT NULL,
+            created_at BIGINT NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS promo_redemptions (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            promo_code_id INT UNSIGNED NOT NULL,
+            user_id INT UNSIGNED NOT NULL,
+            code VARCHAR(64) NOT NULL,
+            days INT UNSIGNED NOT NULL,
+            redeemed_at BIGINT NOT NULL,
+            expires_at BIGINT NOT NULL,
+            UNIQUE KEY uq_promo_user (promo_code_id, user_id),
+            INDEX idx_redemption_user (user_id),
+            CONSTRAINT fk_redemption_promo FOREIGN KEY (promo_code_id) REFERENCES promo_codes(id) ON DELETE CASCADE,
+            CONSTRAINT fk_redemption_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 

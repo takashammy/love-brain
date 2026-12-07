@@ -101,6 +101,10 @@
     pwBusy: false,
     pwMsg: "",
     pwMsgError: false,
+    promoOpen: false,
+    promoBusy: false,
+    promoMsg: "",
+    promoMsgError: false,
     localFallback: false
   };
 
@@ -616,6 +620,34 @@
     } else {
       AUTH.pwMsg = (res.data && res.data.error) || "Could not update your password.";
       AUTH.pwMsgError = true;
+    }
+    render();
+  }
+
+  async function redeemPromoCode(code) {
+    AUTH.promoBusy = true;
+    AUTH.promoMsg = "";
+    render();
+    if (AUTH.localFallback) {
+      AUTH.promoBusy = false;
+      AUTH.promoMsg = "Promo codes work once the app is connected to your server.";
+      AUTH.promoMsgError = true;
+      render();
+      return;
+    }
+    const res = await apiFetch("./api/promo-redeem.php", {
+      method: "POST",
+      body: { code }
+    });
+    AUTH.promoBusy = false;
+    if (res.ok && res.data && res.data.user) {
+      syncUser(res.data.user);
+      AUTH.promoOpen = false;
+      AUTH.promoMsg = res.data.message || "Promo code applied — Pro access unlocked.";
+      AUTH.promoMsgError = false;
+    } else {
+      AUTH.promoMsg = (res.data && res.data.error) || "Could not apply that promo code.";
+      AUTH.promoMsgError = true;
     }
     render();
   }
@@ -1526,6 +1558,8 @@
         ? `${t.proMem} · Monthly`
         : isPro && userPlan === "manual"
         ? `${t.proMem} · Complimentary`
+        : isPro && userPlan === "promo"
+        ? `${t.proMem} · Promo`
         : isPro
         ? t.proMem
         : t.free;
@@ -1538,7 +1572,8 @@
           day: "numeric",
           year: "numeric"
         });
-        renewalNote = `<p style="margin-top:2px;font-size:12px;opacity:0.65;">Renews ${esc(renewDate)}</p>`;
+        const dateVerb = userPlan === "promo" ? "Ends" : "Renews";
+        renewalNote = `<p style="margin-top:2px;font-size:12px;opacity:0.65;">${dateVerb} ${esc(renewDate)}</p>`;
       } catch {
         renewalNote = "";
       }
@@ -1579,6 +1614,27 @@
                 <input class="splash-field" type="password" name="currentPassword" placeholder="Current password" autocomplete="current-password" required />
                 <input class="splash-field" type="password" name="newPassword" placeholder="New password (8+ characters)" autocomplete="new-password" required />
                 <button type="submit" class="splash-cta" ${AUTH.pwBusy ? "disabled" : ""}>${AUTH.pwBusy ? "Saving…" : "Save new password"}</button>
+              </form>`
+            : ""
+        }
+        <div class="setting">
+          <div>
+            <span class="kicker">Promo code</span>
+            ${
+              AUTH.promoMsg
+                ? `<p class="banner-note${AUTH.promoMsgError ? " error" : ""}">${esc(AUTH.promoMsg)}</p>`
+                : isPro && userPlan === "promo"
+                ? `<p>Promo Pro active</p>`
+                : `<p>Redeem a code for Pro access</p>`
+            }
+          </div>
+          <button type="button" class="plan-btn subtle" data-promo-toggle>${AUTH.promoOpen ? "Cancel" : "Add code"}</button>
+        </div>
+        ${
+          AUTH.promoOpen
+            ? `<form class="splash-form" data-promo-form style="margin:8px 0 16px;">
+                <input class="splash-field" type="text" name="promoCode" placeholder="Enter promo code" autocomplete="off" autocapitalize="characters" required />
+                <button type="submit" class="splash-cta" ${AUTH.promoBusy ? "disabled" : ""}>${AUTH.promoBusy ? "Applying…" : "Apply promo code"}</button>
               </form>`
             : ""
         }`
@@ -1746,7 +1802,7 @@
 
   function onAppClick(e) {
     const el = e.target.closest(
-      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout], [data-pw-toggle]"
+      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout], [data-pw-toggle], [data-promo-toggle]"
     );
     if (!el) return;
 
@@ -1814,6 +1870,12 @@
     if (el.hasAttribute("data-pw-toggle")) {
       AUTH.pwOpen = !AUTH.pwOpen;
       AUTH.pwMsg = "";
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-promo-toggle")) {
+      AUTH.promoOpen = !AUTH.promoOpen;
+      AUTH.promoMsg = "";
       render();
       return;
     }
@@ -1907,6 +1969,21 @@
   }
 
   function onAppSubmit(e) {
+    const promoForm = e.target.closest("[data-promo-form]");
+    if (promoForm) {
+      e.preventDefault();
+      if (AUTH.promoBusy) return;
+      const codeEl = promoForm.querySelector('input[name="promoCode"]');
+      const code = codeEl ? codeEl.value.trim() : "";
+      if (!code) {
+        AUTH.promoMsg = "Please enter a promo code.";
+        AUTH.promoMsgError = true;
+        render();
+        return;
+      }
+      redeemPromoCode(code);
+      return;
+    }
     const pwForm = e.target.closest("[data-pw-form]");
     if (pwForm) {
       e.preventDefault();

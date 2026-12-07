@@ -215,6 +215,8 @@ jobs:
             "api/auth-login.php"
             "api/auth-signup.php"
             "api/password-change.php"
+            "api/promo-redeem.php"
+            "api/admin-promos.php"
             "api/me.php"
             "api/logout.php"
             "api/sync.php"

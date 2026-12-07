@@ -92,8 +92,19 @@ function lb_public_user(array $row): array
     ];
 }
 
+function lb_expire_promos(PDO $pdo): void
+{
+    $now = time();
+    $pdo->prepare("
+        UPDATE users
+        SET membership = 'free', plan = NULL, current_period_end = NULL, updated_at = :now
+        WHERE membership = 'pro' AND plan = 'promo' AND current_period_end IS NOT NULL AND current_period_end <= :now2
+    ")->execute([':now' => $now, ':now2' => $now]);
+}
+
 function lb_current_user(PDO $pdo): ?array
 {
+    lb_expire_promos($pdo);
     $token = $_COOKIE[LB_SESSION_COOKIE] ?? '';
     if (!is_string($token) || strlen($token) < 32) {
         return null;
