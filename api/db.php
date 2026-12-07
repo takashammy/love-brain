@@ -33,6 +33,19 @@ function lb_config(): array
     return $cfg;
 }
 
+if (!function_exists('str_contains')) {
+    function str_contains(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strpos($haystack, $needle) !== false;
+    }
+}
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
 function lb_db(): PDO
 {
     static $pdo = null;
@@ -44,31 +57,41 @@ function lb_db(): PDO
     $db = $cfg['db'] ?? [];
     $driver = strtolower((string)($db['driver'] ?? 'mysql'));
 
-    if ($driver === 'sqlite') {
-        $sqlitePath = (string)($db['sqlite_path'] ?? (__DIR__ . '/dev.sqlite'));
-        $pdo = new PDO('sqlite:' . $sqlitePath);
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-        $pdo->exec('PRAGMA foreign_keys = ON');
-        lb_ensure_schema_sqlite($pdo);
+    try {
+        if ($driver === 'sqlite') {
+            $sqlitePath = (string)($db['sqlite_path'] ?? (__DIR__ . '/dev.sqlite'));
+            $pdo = new PDO('sqlite:' . $sqlitePath);
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+            $pdo->exec('PRAGMA foreign_keys = ON');
+            lb_ensure_schema_sqlite($pdo);
+            lb_ensure_master_admin($pdo);
+            return $pdo;
+        }
+
+        $host = (string)($db['host'] ?? 'localhost');
+        $name = (string)($db['name'] ?? '');
+        $user = (string)($db['user'] ?? '');
+        $pass = (string)($db['pass'] ?? '');
+        $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $host, $name);
+
+        $pdo = new PDO($dsn, $user, $pass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+        lb_ensure_schema_mysql($pdo);
         lb_ensure_master_admin($pdo);
         return $pdo;
+    } catch (Throwable $e) {
+        http_response_code(503);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'ok' => false,
+            'error' => 'Database connection failed: ' . $e->getMessage(),
+        ]);
+        exit;
     }
-
-    $host = (string)($db['host'] ?? 'localhost');
-    $name = (string)($db['name'] ?? '');
-    $user = (string)($db['user'] ?? '');
-    $pass = (string)($db['pass'] ?? '');
-    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $host, $name);
-
-    $pdo = new PDO($dsn, $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
-    lb_ensure_schema_mysql($pdo);
-    lb_ensure_master_admin($pdo);
-    return $pdo;
 }
 
 function lb_ensure_master_admin(PDO $pdo): void

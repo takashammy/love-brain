@@ -7,9 +7,9 @@
   const BOOKS = Array.isArray(window.BOOKS) ? window.BOOKS : [];
 
   function detectPhoneLang() {
-    const raw = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]).join(",");
-    const isZh = /(^|,)\s*zh/i.test(raw);
-    const isSc = /(^|,)\s*zh[-_](cn|sg|hans)/i.test(raw);
+    const primary = (navigator.languages && navigator.languages.length ? navigator.languages[0] : (navigator.language || "")).trim();
+    const isZh = /^zh/i.test(primary);
+    const isSc = /^zh[-_](cn|sg|hans)/i.test(primary);
     return { isZh, script: isSc ? "sc" : "tc", splashLang: isZh ? "tc" : "en" };
   }
   const PHONE_LANG = detectPhoneLang();
