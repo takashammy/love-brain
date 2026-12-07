@@ -1,0 +1,20 @@
+{
+  "name": "Love Brain Admin",
+  "short_name": "LB Admin",
+  "version": "0.3.2",
+  "description": "Private Master Admin Dashboard for Love Brain.",
+  "start_url": "./dash",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0910",
+  "theme_color": "#1a1528",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

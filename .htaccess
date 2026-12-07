@@ -30,4 +30,5 @@
 
   RewriteRule ^download/?$ download.html [L]
   RewriteRule ^app/?$ app.html [L]
+  RewriteRule ^dash/?$ dash.html [L]
 </IfModule>

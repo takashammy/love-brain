@@ -1,9 +1,18 @@
 /* Love Brain — Luminary chassis, Soft Uncanny skin. Local-state prototype. */
 (function () {
-  const VERSION = "0.3.0";
+  const VERSION = "0.3.2";
   const STORAGE = "keep.v1";
   const PREVIEW_USER_KEY = "keep.previewUser.v1";
+  const MASTER_ADMIN_EMAIL = "martinsham8888@msn.com";
   const BOOKS = Array.isArray(window.BOOKS) ? window.BOOKS : [];
+
+  function detectPhoneLang() {
+    const raw = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]).join(",");
+    const isZh = /(^|,)\s*zh/i.test(raw);
+    const isSc = /(^|,)\s*zh[-_](cn|sg|hans)/i.test(raw);
+    return { isZh, script: isSc ? "sc" : "tc", splashLang: isZh ? "tc" : "en" };
+  }
+  const PHONE_LANG = detectPhoneLang();
   const ICONS = {
     read: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7.5A3.5 3.5 0 0 1 15 9v10.5H7.5A3.5 3.5 0 0 0 4 16V5.5z"/><path d="M20 5.5h-7.5A3.5 3.5 0 0 0 9 9v10.5h7.5A3.5 3.5 0 0 1 20 16V5.5z"/></svg>',
     library: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h9.2a2.3 2.3 0 0 1 2.3 2.3V20l-5.4-2.4L6.7 20V6.8A2.3 2.3 0 0 1 9 4.5"/></svg>',
@@ -76,6 +85,7 @@
     user: null,
     mode: "signup",
     step: "form",
+    splashLang: PHONE_LANG.splashLang,
     nameInput: "",
     emailInput: "",
     busy: false,
@@ -84,8 +94,61 @@
     banner: "",
     bannerError: false,
     checkoutBusy: false,
+    checkoutBusyPlan: "",
     checkoutError: "",
+    portalBusy: false,
     localFallback: false
+  };
+
+  const SPLASH_I18N = {
+    en: {
+      brand: "Love Brain",
+      verifying: "Signing you in…",
+      opening: "Opening your reading sanctuary…",
+      inboxKicker: "Check your inbox",
+      inboxSub: "We sent a one-tap sign-in link to",
+      inboxTail: "Open it on this device to enter Love Brain.",
+      devNote: "Local preview mode — email delivery is paused here. Tap below to open your sign-in link directly:",
+      devBtn: "Open Sign-In Link",
+      diffEmail: "Use a different email",
+      signupKicker: "Free account",
+      loginKicker: "Welcome back",
+      signupSub: "One relationship book a day — every book you read stays free forever.",
+      loginSub: "Enter your email and we’ll send a one-tap sign-in link.",
+      namePh: "Your first name",
+      emailPh: "Your email address",
+      sending: "Sending link…",
+      signupCta: "Sign up for a free account",
+      loginCta: "Send sign-in link",
+      toLogin: "Already have an account? Log in",
+      toSignup: "New here? Sign up for a free account",
+      errName: "Please enter your first name.",
+      errEmail: "Please enter a valid email address."
+    },
+    tc: {
+      brand: "戀愛腦",
+      verifying: "正在為你登入…",
+      opening: "正在開啟你的閱讀空間…",
+      inboxKicker: "請查收電郵",
+      inboxSub: "我們已將一鍵登入連結寄至",
+      inboxTail: "請在此裝置上點擊連結，即可進入戀愛腦。",
+      devNote: "本地預覽模式 — 此處未連接電郵伺服器，點擊下方即可直接開啟登入連結：",
+      devBtn: "開啟登入連結",
+      diffEmail: "使用其他電郵地址",
+      signupKicker: "免費帳戶",
+      loginKicker: "歡迎回來",
+      signupSub: "每天一本親密關係好書 — 讀過的每日免費書將永久保留。",
+      loginSub: "輸入你的電郵地址，我們會寄送一鍵登入連結給你。",
+      namePh: "你的名字",
+      emailPh: "你的電郵地址",
+      sending: "正在寄送連結…",
+      signupCta: "免費註冊帳戶",
+      loginCta: "發送登入連結",
+      toLogin: "已有帳戶？立即登入",
+      toSignup: "新用戶？免費註冊帳戶",
+      errName: "請輸入你的名字。",
+      errEmail: "請輸入有效的電郵地址。"
+    }
   };
 
   const MONTHS_CN = {
@@ -125,8 +188,8 @@
     return {
       view: "reader",
       bookId: daily ? daily.id : "",
-      bilingual: true,
-      script: "tc",
+      bilingual: PHONE_LANG.isZh,
+      script: PHONE_LANG.script,
       membership: "free",
       extraOpen: false,
       filter: "ALL",
@@ -533,12 +596,15 @@
   }
 
   async function startCheckout(plan) {
+    if (AUTH.checkoutBusy) return;
     AUTH.checkoutBusy = true;
+    AUTH.checkoutBusyPlan = plan;
     AUTH.checkoutError = "";
     render();
 
     if (AUTH.localFallback) {
       AUTH.checkoutBusy = false;
+      AUTH.checkoutBusyPlan = "";
       AUTH.checkoutError = "Stripe checkout connects once this app is running on your cPanel server with your Stripe keys.";
       render();
       return;
@@ -549,6 +615,7 @@
       body: { plan }
     });
     AUTH.checkoutBusy = false;
+    AUTH.checkoutBusyPlan = "";
     if (res.ok && res.data && res.data.url) {
       window.location.href = res.data.url;
       return;
@@ -558,15 +625,21 @@
   }
 
   async function openBillingPortal() {
+    if (AUTH.portalBusy) return;
+    AUTH.portalBusy = true;
     AUTH.banner = "";
     AUTH.bannerError = false;
+    render();
+
     if (AUTH.localFallback) {
+      AUTH.portalBusy = false;
       AUTH.banner = "Billing management opens Stripe’s Customer Portal once connected on cPanel.";
       AUTH.bannerError = false;
       render();
       return;
     }
     const res = await apiFetch("./api/portal.php", { method: "POST" });
+    AUTH.portalBusy = false;
     if (res.ok && res.data && res.data.url) {
       window.location.href = res.data.url;
       return;
@@ -586,6 +659,7 @@
 
     const magicToken = params.get("magic");
     const checkoutState = params.get("checkout");
+    const sessionId = params.get("session_id");
 
     if (magicToken) {
       await verifyMagicToken(magicToken);
@@ -597,20 +671,42 @@
 
     if (checkoutState === "success") {
       stripQueryParams();
+      if (sessionId && !AUTH.localFallback && (!AUTH.user || AUTH.user.membership !== "pro")) {
+        const confirmed = await apiFetch("./api/checkout-confirm.php", {
+          method: "POST",
+          body: { sessionId }
+        });
+        if (confirmed.ok && confirmed.data && confirmed.data.user) {
+          syncUser(confirmed.data.user);
+        }
+      }
+
       if (AUTH.user && AUTH.user.membership === "pro") {
         AUTH.banner = "Welcome to Love Brain Pro — all 250 volumes are now unlocked.";
         AUTH.bannerError = false;
       } else {
         AUTH.banner = "Payment received — confirming your Pro membership…";
         AUTH.bannerError = false;
-        setTimeout(async () => {
+        const delays = [1500, 2500, 4000, 6000];
+        let step = 0;
+        const pollConfirm = async () => {
           await refreshSession();
           if (AUTH.user && AUTH.user.membership === "pro") {
             AUTH.banner = "Welcome to Love Brain Pro — all 250 volumes are now unlocked.";
             AUTH.bannerError = false;
+            render();
+            return;
           }
-          render();
-        }, 2200);
+          step += 1;
+          if (step < delays.length) {
+            setTimeout(pollConfirm, delays[step]);
+          } else {
+            AUTH.banner = "Payment received — your Pro access is taking a moment to sync. Please refresh shortly or contact support if it does not appear.";
+            AUTH.bannerError = false;
+            render();
+          }
+        };
+        setTimeout(pollConfirm, delays[0]);
       }
       go("profile");
     } else if (checkoutState === "cancel") {
@@ -925,12 +1021,24 @@
       return;
     }
     el.hidden = false;
+    const isTc = AUTH.splashLang === "tc";
+    el.classList.toggle("splash-zh", isTc);
+    document.title = isTc ? "戀愛腦" : "Love Brain";
+    const s = SPLASH_I18N[isTc ? "tc" : "en"];
+
+    const langToggle = `
+      <div class="splash-lang" role="group" aria-label="Language">
+        <button type="button" data-splash-lang="en" aria-pressed="${!isTc}">EN</button>
+        <button type="button" data-splash-lang="tc" aria-pressed="${isTc}">繁</button>
+      </div>
+    `;
 
     if (!AUTH.ready || AUTH.step === "verifying") {
       el.innerHTML = `
+        ${langToggle}
         <div class="splash-panel">
-          <p class="splash-kicker">Love Brain</p>
-          <p class="splash-sub">${AUTH.step === "verifying" ? "Signing you in…" : "Opening your reading sanctuary…"}</p>
+          <p class="splash-kicker">${esc(s.brand)}</p>
+          <p class="splash-sub">${esc(AUTH.step === "verifying" ? s.verifying : s.opening)}</p>
         </div>
       `;
       return;
@@ -939,16 +1047,17 @@
     if (AUTH.step === "sent") {
       const devBox = AUTH.devMagicLink
         ? `<div class="splash-dev-box">
-            <p>Local preview mode — email delivery is paused here. Tap below to open your sign-in link directly:</p>
-            <button type="button" class="splash-cta" data-dev-magic>Open Sign-In Link</button>
+            <p>${esc(s.devNote)}</p>
+            <button type="button" class="splash-cta" data-dev-magic>${esc(s.devBtn)}</button>
           </div>`
         : "";
       el.innerHTML = `
+        ${langToggle}
         <div class="splash-panel">
-          <p class="splash-kicker">Check your inbox</p>
-          <p class="splash-sub">We sent a one-tap sign-in link to <strong>${esc(AUTH.emailInput)}</strong>. Open it on this device to enter Love Brain.</p>
+          <p class="splash-kicker">${esc(s.inboxKicker)}</p>
+          <p class="splash-sub">${esc(s.inboxSub)} <strong>${esc(AUTH.emailInput)}</strong>. ${esc(s.inboxTail)}</p>
           ${devBox}
-          <button type="button" class="splash-switch" data-splash-reset>Use a different email</button>
+          <button type="button" class="splash-switch" data-splash-reset>${esc(s.diffEmail)}</button>
         </div>
       `;
       return;
@@ -956,33 +1065,25 @@
 
     const isSignup = AUTH.mode === "signup";
     el.innerHTML = `
+      ${langToggle}
       <div class="splash-panel">
-        <p class="splash-kicker">${isSignup ? "Free account" : "Welcome back"}</p>
-        <p class="splash-sub">${
-          isSignup
-            ? "One relationship book a day — every book you read stays free forever."
-            : "Enter your email and we’ll send a one-tap sign-in link."
-        }</p>
+        <p class="splash-kicker">${esc(isSignup ? s.signupKicker : s.loginKicker)}</p>
+        <p class="splash-sub">${esc(isSignup ? s.signupSub : s.loginSub)}</p>
         <form class="splash-form" data-splash-form>
           ${
             isSignup
-              ? `<input class="splash-field" type="text" name="name" placeholder="Your first name" autocomplete="given-name" value="${esc(AUTH.nameInput)}" required />`
+              ? `<input class="splash-field" type="text" name="name" placeholder="${esc(s.namePh)}" autocomplete="given-name" value="${esc(AUTH.nameInput)}" required />`
               : ""
           }
-          <input class="splash-field" type="email" name="email" placeholder="Your email address" autocomplete="email" value="${esc(AUTH.emailInput)}" required />
+          <input class="splash-field" type="email" name="email" placeholder="${esc(s.emailPh)}" autocomplete="email" value="${esc(AUTH.emailInput)}" required />
           ${AUTH.error ? `<p class="splash-msg error">${esc(AUTH.error)}</p>` : ""}
-          <button type="submit" class="splash-cta" ${AUTH.busy ? "disabled" : ""}>${
-            AUTH.busy
-              ? "Sending link…"
-              : isSignup
-              ? "Sign up for a free account"
-              : "Send sign-in link"
-          }</button>
+          <button type="submit" class="splash-cta" ${AUTH.busy ? "disabled" : ""}>${esc(
+            AUTH.busy ? s.sending : isSignup ? s.signupCta : s.loginCta
+          )}</button>
         </form>
-        <button type="button" class="splash-switch" data-splash-mode="${isSignup ? "login" : "signup"}">${
-          isSignup ? "Already have an account? Log in" : "New here? Sign up for a free account"
-        }</button>
-        <button type="button" class="splash-switch" data-skip-splash>Skip splash (test only)</button>
+        <button type="button" class="splash-switch" data-splash-mode="${isSignup ? "login" : "signup"}">${esc(
+          isSignup ? s.toLogin : s.toSignup
+        )}</button>
       </div>
     `;
   }
@@ -1372,17 +1473,42 @@
       : `<p class="empty-inspect">${esc(t.weeklyEmpty)}</p>`;
 
     const isPro = STATE.membership === "pro";
+    const userPlan = AUTH.user && AUTH.user.plan ? String(AUTH.user.plan) : "";
     const planLabel =
-      isPro && AUTH.user && AUTH.user.plan
-        ? `${t.proMem} · ${AUTH.user.plan === "yearly" ? "Yearly" : "Monthly"}`
+      isPro && userPlan === "admin"
+        ? `${t.proMem} · Master Admin`
+        : isPro && userPlan === "yearly"
+        ? `${t.proMem} · Yearly`
+        : isPro && userPlan === "monthly"
+        ? `${t.proMem} · Monthly`
+        : isPro && userPlan === "manual"
+        ? `${t.proMem} · Complimentary`
         : isPro
         ? t.proMem
         : t.free;
 
+    let renewalNote = "";
+    if (isPro && AUTH.user && AUTH.user.currentPeriodEnd && userPlan !== "admin" && userPlan !== "manual") {
+      try {
+        const renewDate = new Date(Number(AUTH.user.currentPeriodEnd) * 1000).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+        renewalNote = `<p style="margin-top:2px;font-size:12px;opacity:0.65;">Renews ${esc(renewDate)}</p>`;
+      } catch {
+        renewalNote = "";
+      }
+    }
+
     const membershipAction = isPro
       ? AUTH.user && AUTH.user.hasBillingPortal
-        ? `<button type="button" class="plan-btn subtle" data-portal>${esc(t.managePro)}</button>`
-        : `<button type="button" class="plan-btn subtle" data-go="plans">${esc(t.pro)}</button>`
+        ? `<button type="button" class="plan-btn subtle" data-portal ${AUTH.portalBusy ? "disabled" : ""}>${
+            AUTH.portalBusy ? "Opening…" : esc(t.managePro)
+          }</button>`
+        : userPlan === "admin"
+        ? `<a class="plan-btn subtle" href="/dash" style="text-decoration:none;">Admin</a>`
+        : `<span class="plan-btn subtle" aria-label="Active">Active</span>`
       : `<button type="button" class="plan-btn" data-go="plans">${esc(t.pro)}</button>`;
 
     const banner = AUTH.banner
@@ -1422,6 +1548,7 @@
         <div>
           <span class="kicker">${esc(t.membership)}</span>
           <p>${esc(planLabel)}</p>
+          ${renewalNote}
         </div>
         ${membershipAction}
       </div>
@@ -1458,9 +1585,30 @@
   function plansHTML() {
     const t = ui();
     const isPro = STATE.membership === "pro";
+    const hasPortal = !!(AUTH.user && AUTH.user.hasBillingPortal);
     const err = AUTH.checkoutError
       ? `<div class="banner-note error">${esc(AUTH.checkoutError)}</div>`
       : "";
+
+    const proActionBlock = isPro
+      ? hasPortal
+        ? `<div style="margin:14px 0 18px;"><button type="button" class="splash-cta" data-portal ${AUTH.portalBusy ? "disabled" : ""}>${
+            AUTH.portalBusy ? "Opening…" : "Manage or Switch Plan"
+          }</button></div>`
+        : `<div style="margin:14px 0 18px;"><button type="button" class="splash-cta" data-go="profile">Back to Profile</button></div>`
+      : "";
+
+    const monthlyBtn = isPro
+      ? ""
+      : `<button type="button" class="splash-cta" data-checkout="monthly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
+          AUTH.checkoutBusyPlan === "monthly" ? "Opening checkout…" : "Choose Monthly"
+        }</button>`;
+
+    const yearlyBtn = isPro
+      ? ""
+      : `<button type="button" class="splash-cta" data-checkout="yearly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
+          AUTH.checkoutBusyPlan === "yearly" ? "Opening checkout…" : "Choose Yearly"
+        }</button>`;
 
     return `
       <header class="row-top">
@@ -1475,7 +1623,7 @@
         isPro
           ? `<div class="banner-note">You are already a Pro member. All 250 volumes are unlocked for ${esc(
               AUTH.user ? AUTH.user.email : ""
-            )}.</div>`
+            )}.</div>${proActionBlock}`
           : ""
       }
       <div class="plans-grid">
@@ -1485,9 +1633,7 @@
           </div>
           <p class="plan-price">HK$30<span>/ month</span></p>
           <p class="plan-desc">Full access to all 250 volumes. Cancel anytime.</p>
-          <button type="button" class="splash-cta" data-checkout="monthly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
-            AUTH.checkoutBusy ? "Opening checkout…" : "Choose Monthly"
-          }</button>
+          ${monthlyBtn}
         </article>
 
         <article class="plan-card featured">
@@ -1497,9 +1643,7 @@
           </div>
           <p class="plan-price">HK$300<span>/ year</span></p>
           <p class="plan-desc">Full access to all 250 volumes for a full year — two months free.</p>
-          <button type="button" class="splash-cta" data-checkout="yearly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
-            AUTH.checkoutBusy ? "Opening checkout…" : "Choose Yearly"
-          }</button>
+          ${yearlyBtn}
         </article>
       </div>
       <div class="legal-links">
@@ -1543,24 +1687,17 @@
 
   function onAppClick(e) {
     const el = e.target.closest(
-      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-skip-splash], [data-dev-magic], [data-checkout], [data-portal], [data-logout]"
+      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout]"
     );
     if (!el) return;
 
-    if (el.hasAttribute("data-skip-splash")) {
-      syncUser({
-        id: 0,
-        email: "guest@test.local",
-        name: "Guest",
-        membership: "free",
-        plan: null,
-        hasBillingPortal: false
-      });
-      AUTH.step = "form";
-      AUTH.error = "";
-      AUTH.devMagicLink = "";
-      const daily = dailyBook();
-      go("reader", daily ? daily.id : undefined);
+    if (el.hasAttribute("data-splash-lang")) {
+      const nextLang = el.getAttribute("data-splash-lang") === "tc" ? "tc" : "en";
+      AUTH.splashLang = nextLang;
+      STATE.bilingual = nextLang === "tc";
+      if (nextLang === "tc") STATE.script = "tc";
+      save();
+      render();
       renderSplash();
       return;
     }
@@ -1583,12 +1720,13 @@
       if (link.startsWith("preview://")) {
         try {
           const payload = JSON.parse(decodeURIComponent(link.slice("preview://".length)));
+          const isAdmin = String(payload.email || "").toLowerCase() === MASTER_ADMIN_EMAIL;
           const user = {
-            id: 1,
+            id: isAdmin ? 1 : 2,
             email: payload.email,
-            name: payload.name,
-            membership: "free",
-            plan: null,
+            name: isAdmin ? "Martin" : payload.name,
+            membership: isAdmin ? "pro" : "free",
+            plan: isAdmin ? "admin" : null,
             hasBillingPortal: false
           };
           savePreviewUser(user);
@@ -1715,12 +1853,12 @@
     AUTH.nameInput = name;
     AUTH.emailInput = email;
     if (AUTH.mode === "signup" && !name) {
-      AUTH.error = "Please enter your first name.";
+      AUTH.error = SPLASH_I18N[AUTH.splashLang === "tc" ? "tc" : "en"].errName;
       renderSplash();
       return;
     }
     if (!email || !email.includes("@")) {
-      AUTH.error = "Please enter a valid email address.";
+      AUTH.error = SPLASH_I18N[AUTH.splashLang === "tc" ? "tc" : "en"].errEmail;
       renderSplash();
       return;
     }
@@ -1870,7 +2008,7 @@
       }, 200);
     });
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=0.3.0").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=0.3.2").catch(() => {});
     }
   }
 

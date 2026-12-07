@@ -51,6 +51,7 @@ function lb_db(): PDO
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         $pdo->exec('PRAGMA foreign_keys = ON');
         lb_ensure_schema_sqlite($pdo);
+        lb_ensure_master_admin($pdo);
         return $pdo;
     }
 
@@ -66,7 +67,44 @@ function lb_db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
     lb_ensure_schema_mysql($pdo);
+    lb_ensure_master_admin($pdo);
     return $pdo;
+}
+
+function lb_ensure_master_admin(PDO $pdo): void
+{
+    $email = 'martinsham8888@msn.com';
+    $now = time();
+    $stmt = $pdo->prepare('SELECT id, membership, name, plan FROM users WHERE email = :email LIMIT 1');
+    $stmt->execute([':email' => $email]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        $ins = $pdo->prepare('
+            INSERT INTO users (email, name, membership, plan, created_at, updated_at)
+            VALUES (:email, :name, :membership, :plan, :created_at, :updated_at)
+        ');
+        $ins->execute([
+            ':email' => $email,
+            ':name' => 'Martin',
+            ':membership' => 'pro',
+            ':plan' => 'admin',
+            ':created_at' => $now,
+            ':updated_at' => $now,
+        ]);
+    } elseif (($row['membership'] ?? '') !== 'pro' || ($row['plan'] ?? '') !== 'admin' || trim((string)($row['name'] ?? '')) === '') {
+        $upd = $pdo->prepare('
+            UPDATE users
+            SET name = :name, membership = :membership, plan = :plan, updated_at = :now
+            WHERE id = :id
+        ');
+        $upd->execute([
+            ':name' => 'Martin',
+            ':membership' => 'pro',
+            ':plan' => 'admin',
+            ':now' => $now,
+            ':id' => (int)$row['id'],
+        ]);
+    }
 }
 
 function lb_ensure_schema_sqlite(PDO $pdo): void

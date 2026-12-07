@@ -44,7 +44,9 @@ $ins->execute([
     ':created_at' => $now,
 ]);
 
-$magicUrl = lb_app_url() . '/app?magic=' . urlencode($token);
+$redirect = strtolower(trim((string)($body['redirect'] ?? 'app')));
+$targetPath = ($redirect === 'dash' && $email === LB_MASTER_ADMIN_EMAIL) ? '/dash' : '/app';
+$magicUrl = lb_app_url() . $targetPath . '?magic=' . urlencode($token);
 $cfg = lb_config();
 
 if (!empty($cfg['dev_mode'])) {
@@ -58,6 +60,7 @@ if (!empty($cfg['dev_mode'])) {
 
 $sent = lb_send_magic_link_email($email, $displayName, $magicUrl);
 if (!$sent['ok']) {
+    error_log('Love Brain magic-link email failed: ' . ($sent['error'] ?? 'unknown error'));
     lb_json([
         'ok' => false,
         'error' => 'We could not send your sign-in email right now. Please try again in a moment.',

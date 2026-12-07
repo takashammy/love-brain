@@ -13,6 +13,22 @@ if (!$user) {
     lb_json(['ok' => false, 'error' => 'Please sign in first.'], 401);
 }
 
+if (($user['plan'] ?? '') === 'admin' || lb_is_master_admin($user)) {
+    lb_json(['ok' => false, 'error' => 'Master Admin accounts already have full Pro access.'], 400);
+}
+
+if (
+    ($user['membership'] ?? '') === 'pro'
+    && ($user['plan'] ?? '') !== 'manual'
+    && !empty($user['stripe_customer_id'])
+    && !empty($user['stripe_subscription_id'])
+) {
+    lb_json([
+        'ok' => false,
+        'error' => 'You already have an active Pro subscription. Use Manage on your profile to switch plans.',
+    ], 409);
+}
+
 $body = lb_read_json();
 $plan = strtolower(trim((string)($body['plan'] ?? 'monthly')));
 if (!in_array($plan, ['monthly', 'yearly'], true)) {

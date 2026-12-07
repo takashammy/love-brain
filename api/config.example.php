@@ -2,8 +2,16 @@
 /**
  * Love Brain — cPanel Server Configuration Template
  *
- * Copy this file to api/config.php on your cPanel server and fill in your real values.
- * Never commit api/config.php to GitHub.
+ * RECOMMENDED (Option A — GitHub Secrets):
+ *   Save your SMTP, Stripe, and optional MySQL credentials as GitHub Actions
+ *   Secrets and run the manual "Deploy Love Brain to cPanel" workflow in
+ *   `deploy-full-app` mode. The workflow safely generates `api/config.php`
+ *   on cPanel using PHP `var_export()` and automatically falls back to a
+ *   private SQLite database (`api/lovebrain.sqlite`) if MySQL secrets are omitted.
+ *
+ * MANUAL ALTERNATIVE (Option B):
+ *   Copy this file to `api/config.php` on your cPanel server and fill in your
+ *   real values directly. Never commit `api/config.php` to GitHub.
  */
 
 return [

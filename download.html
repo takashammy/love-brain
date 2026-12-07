@@ -7,12 +7,25 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" id="app-title-meta" content="Love Brain" />
     <title>Download Love Brain — Install on iPhone &amp; Android</title>
     <meta
       name="description"
       content="Install the Love Brain reading sanctuary app directly to your iPhone or Android home screen."
     />
-    <link rel="manifest" href="./manifest.json?v=0.3.1" />
+    <link rel="manifest" id="app-manifest" href="./manifest.json?v=0.3.2" />
+    <script>
+      (function () {
+        var langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]).join(",");
+        if (/(^|,)\s*zh/i.test(langs)) {
+          document.title = "戀愛腦";
+          var m = document.getElementById("app-title-meta");
+          if (m) m.setAttribute("content", "戀愛腦");
+          var l = document.getElementById("app-manifest");
+          if (l) l.setAttribute("href", "./manifest.zh.json?v=0.3.2");
+        }
+      })();
+    </script>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -666,8 +679,6 @@
             </li>
           </ol>
         </section>
-
-        <p class="note" data-i18n-html="supportNote">Need help installing? Email <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);">support@havengrouphk.com</a>.</p>
       </main>
     </div>
 
@@ -735,7 +746,6 @@
             and3b: "Confirm by tapping <strong>Install</strong>. The Love Brain icon will be added alongside your other apps.",
             and4t: "Open from your home screen",
             and4b: "Launch Love Brain from your home screen for the full-screen experience — this download page will never pop up inside the installed app.",
-            supportNote: 'Need help installing? Email <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);">support@havengrouphk.com</a>.',
             modalTitle: "Install Love Brain",
             modalSub: "Add to your home screen for the full app experience",
             mIos: "<strong style='color:var(--ink)'>On iPhone / iPad (Safari):</strong><ol><li>Make sure this page is open in <strong>Safari</strong>.</li><li>Tap the <strong>Share</strong> button at the bottom of your screen.</li><li>Tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li></ol>",
@@ -782,7 +792,6 @@
             and3b: "點擊<strong>「安裝」</strong>確認，Love Brain 圖示就會出現在你的手機桌面。",
             and4t: "從主畫面開啟 Love Brain",
             and4b: "從主畫面啟動即可享受全螢幕閱讀體驗，安裝後這個下載頁永遠不會再跳出。",
-            supportNote: '安裝遇到問題？請電郵至 <a href="mailto:support@havengrouphk.com" style="color:var(--ink);border-bottom:1px solid var(--line);">support@havengrouphk.com</a>。',
             modalTitle: "安裝 Love Brain",
             modalSub: "加入主畫面以獲得完整全螢幕體驗",
             mIos: "<strong style='color:var(--ink)'>iPhone／iPad（Safari）：</strong><ol><li>確認目前在 <strong>Safari</strong> 中開啟此頁。</li><li>點擊畫面底部的<strong>「分享」</strong>按鈕。</li><li>選擇<strong>「加入主畫面」</strong>，再點<strong>「新增」</strong>。</li></ol>",
@@ -859,6 +868,13 @@
           currentLang = lang === "tc" ? "tc" : "en";
           var dict = I18N[currentLang];
           document.documentElement.lang = currentLang === "tc" ? "zh-Hant" : "en";
+          document.title = currentLang === "tc" ? "戀愛腦" : "Love Brain";
+          var titleMeta = document.getElementById("app-title-meta");
+          if (titleMeta) titleMeta.setAttribute("content", currentLang === "tc" ? "戀愛腦" : "Love Brain");
+          var manifestLink = document.getElementById("app-manifest");
+          if (manifestLink) {
+            manifestLink.setAttribute("href", currentLang === "tc" ? "./manifest.zh.json?v=0.3.2" : "./manifest.json?v=0.3.2");
+          }
           document.querySelectorAll("[data-i18n]").forEach(function (el) {
             var k = el.getAttribute("data-i18n");
             if (dict[k] !== undefined) el.textContent = dict[k];
@@ -927,6 +943,10 @@
         });
 
         setPlatform(activePlatform);
+        var browserLangs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]).join(",");
+        if (/(^|,)\s*zh/i.test(browserLangs)) {
+          applyLang("tc");
+        }
 
         var isComputer = !isIOS && !isAndroid && !/Mobile|IEMobile|Opera Mini/i.test(ua) && window.innerWidth >= 768;
         var desktopGate = document.getElementById("desktop-gate");
@@ -970,7 +990,7 @@
         }
 
         if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.register("./sw.js?v=0.3.1").catch(function () {});
+          navigator.serviceWorker.register("./sw.js?v=0.3.2").catch(function () {});
         }
       })();
     </script>

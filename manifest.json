@@ -1,7 +1,7 @@
 {
   "name": "Love Brain",
   "short_name": "Love Brain",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "A reading sanctuary for relationship and intimacy books.",
   "start_url": "./app",
   "scope": "./",

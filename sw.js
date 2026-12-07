@@ -1,4 +1,4 @@
-const CACHE = "keep-shell-v0.3.1";
+const CACHE = "keep-shell-v0.3.2";
 const SHELL = ["./", "./app.html", "./download.html", "./styles.css", "./app.js", "./books.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -17,11 +17,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   const path = url.pathname;
-  if (path.startsWith("/api/")) return;
+  if (path.startsWith("/api/") || path === "/dash" || path === "/dash/" || path === "/dash.html") return;
   const isScript = req.destination === "script" || path.endsWith(".js");
   const isStyle = req.destination === "style" || path.endsWith(".css");
   const isDoc = req.destination === "document" || path.endsWith("/") || path.endsWith("/app") || path.endsWith("/app.html") || path.endsWith("/index.html");
-  const skipCacheWrite = path.endsWith("/sw.js");
+  const skipCacheWrite = path.endsWith("/sw.js") || url.search.includes("checkout=") || url.search.includes("magic=");
 
   event.respondWith(
     fetch(req)

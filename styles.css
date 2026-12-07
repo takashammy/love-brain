@@ -1140,8 +1140,44 @@ html.en-only .cn-only {
   overflow-y: auto;
 }
 
+.splash.splash-zh {
+  background-image:
+    linear-gradient(180deg, rgba(11, 9, 16, 0.04) 0%, rgba(11, 9, 16, 0.08) 46%, rgba(11, 9, 16, 0.72) 66%, rgba(11, 9, 16, 0.94) 100%),
+    url("./media/splash-zh.jpg");
+}
+
 .splash[hidden] {
   display: none;
+}
+
+.splash-lang {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  z-index: 22;
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  background: rgba(16, 12, 26, 0.74);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.splash-lang button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+  line-height: 1;
+}
+
+.splash-lang button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--dusk);
 }
 
 .splash-panel {

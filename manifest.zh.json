@@ -1,0 +1,20 @@
+{
+  "name": "戀愛腦",
+  "short_name": "戀愛腦",
+  "version": "0.3.2",
+  "description": "專注於親密關係與情感心理學的雙語靜心閱讀空間。",
+  "start_url": "./app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1528",
+  "theme_color": "#1a1528",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

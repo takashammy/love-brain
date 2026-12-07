@@ -48,16 +48,19 @@ $userStmt = $pdo->prepare('SELECT * FROM users WHERE email = :email LIMIT 1');
 $userStmt->execute([':email' => $email]);
 $user = $userStmt->fetch();
 
+$isMasterAdmin = ($email === LB_MASTER_ADMIN_EMAIL);
+
 if (!$user) {
-    $fallbackName = $linkName !== '' ? $linkName : (explode('@', $email)[0] ?: 'You');
+    $fallbackName = $isMasterAdmin ? 'Martin' : ($linkName !== '' ? $linkName : (explode('@', $email)[0] ?: 'You'));
     $ins = $pdo->prepare('
-        INSERT INTO users (email, name, membership, created_at, updated_at)
-        VALUES (:email, :name, :membership, :created_at, :updated_at)
+        INSERT INTO users (email, name, membership, plan, created_at, updated_at)
+        VALUES (:email, :name, :membership, :plan, :created_at, :updated_at)
     ');
     $ins->execute([
         ':email' => $email,
         ':name' => $fallbackName,
-        ':membership' => 'free',
+        ':membership' => $isMasterAdmin ? 'pro' : 'free',
+        ':plan' => $isMasterAdmin ? 'admin' : null,
         ':created_at' => $now,
         ':updated_at' => $now,
     ]);
@@ -66,7 +69,18 @@ if (!$user) {
     $user = $userStmt->fetch();
 } else {
     $userId = (int)$user['id'];
-    if ($linkName !== '' && trim((string)$user['name']) === '') {
+    if ($isMasterAdmin) {
+        $pdo->prepare('UPDATE users SET name = :name, membership = :membership, plan = :plan, updated_at = :now WHERE id = :id')->execute([
+            ':name' => 'Martin',
+            ':membership' => 'pro',
+            ':plan' => 'admin',
+            ':now' => $now,
+            ':id' => $userId,
+        ]);
+        $user['name'] = 'Martin';
+        $user['membership'] = 'pro';
+        $user['plan'] = 'admin';
+    } elseif ($linkName !== '' && trim((string)$user['name']) === '') {
         $pdo->prepare('UPDATE users SET name = :name, updated_at = :now WHERE id = :id')->execute([
             ':name' => $linkName,
             ':now' => $now,

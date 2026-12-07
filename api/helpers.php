@@ -6,6 +6,7 @@ require_once __DIR__ . '/db.php';
 const LB_SESSION_COOKIE = 'lb_session';
 const LB_SESSION_TTL = 60 * 60 * 24 * 90; // 90 days
 const LB_MAGIC_TTL = 60 * 15; // 15 minutes
+const LB_MASTER_ADMIN_EMAIL = 'martinsham8888@msn.com';
 
 function lb_json(array $data, int $status = 200): void
 {
@@ -87,6 +88,7 @@ function lb_public_user(array $row): array
         'membership' => ($row['membership'] ?? 'free') === 'pro' ? 'pro' : 'free',
         'plan' => $row['plan'] ?: null,
         'hasBillingPortal' => !empty($row['stripe_customer_id']),
+        'currentPeriodEnd' => !empty($row['current_period_end']) ? (int)$row['current_period_end'] : null,
     ];
 }
 
@@ -110,6 +112,103 @@ function lb_current_user(PDO $pdo): ?array
     ]);
     $row = $stmt->fetch();
     return $row ?: null;
+}
+
+function lb_is_master_admin(?array $user): bool
+{
+    if (!$user) {
+        return false;
+    }
+    return lb_normalize_email((string)($user['email'] ?? '')) === LB_MASTER_ADMIN_EMAIL;
+}
+
+function lb_require_master_admin(PDO $pdo): array
+{
+    $user = lb_current_user($pdo);
+    if (!$user) {
+        lb_json(['ok' => false, 'error' => 'Authentication required.'], 401);
+    }
+    if (!lb_is_master_admin($user) || ($user['plan'] ?? '') !== 'admin') {
+        lb_json(['ok' => false, 'error' => 'Master Admin access required.'], 403);
+    }
+    return $user;
+}
+
+function lb_verify_same_origin(): void
+{
+    $host = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
+    if ($host === '') {
+        return;
+    }
+    $hostNoPort = explode(':', $host)[0];
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin !== '') {
+        $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+        if ($originHost === '' || $originHost !== $hostNoPort) {
+            lb_json(['ok' => false, 'error' => 'Cross-origin request rejected.'], 403);
+        }
+        return;
+    }
+    $referer = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    if ($referer !== '') {
+        $refHost = strtolower((string)(parse_url($referer, PHP_URL_HOST) ?? ''));
+        if ($refHost === '' || $refHost !== $hostNoPort) {
+            lb_json(['ok' => false, 'error' => 'Cross-origin request rejected.'], 403);
+        }
+    }
+}
+
+function lb_summarize_user_state(?string $stateJson): array
+{
+    $summary = [
+        'booksRead' => 0,
+        'activeDays' => 0,
+        'savedCount' => 0,
+        'unlockedCount' => 0,
+    ];
+    if ($stateJson === null || trim($stateJson) === '') {
+        return $summary;
+    }
+    $decoded = json_decode($stateJson, true);
+    if (!is_array($decoded)) {
+        return $summary;
+    }
+
+    if (isset($decoded['saved']) && is_array($decoded['saved'])) {
+        $summary['savedCount'] = count(array_unique(array_filter($decoded['saved'], 'is_string')));
+    }
+    if (isset($decoded['unlocked']) && is_array($decoded['unlocked'])) {
+        $summary['unlockedCount'] = count(array_unique(array_filter($decoded['unlocked'], 'is_string')));
+    }
+
+    $booksRead = [];
+    $activeDays = 0;
+    if (isset($decoded['logs']) && is_array($decoded['logs'])) {
+        foreach ($decoded['logs'] as $dateKey => $dayLogs) {
+            if (!is_array($dayLogs)) {
+                continue;
+            }
+            $dayActive = false;
+            foreach ($dayLogs as $bookId => $entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                $isRead = !empty($entry['read']);
+                $isPractice = !empty($entry['practice']);
+                $hasNote = isset($entry['note']) && is_string($entry['note']) && trim($entry['note']) !== '';
+                if ($isRead || $isPractice || $hasNote) {
+                    $dayActive = true;
+                    $booksRead[(string)$bookId] = true;
+                }
+            }
+            if ($dayActive) {
+                $activeDays++;
+            }
+        }
+    }
+    $summary['booksRead'] = count($booksRead);
+    $summary['activeDays'] = $activeDays;
+    return $summary;
 }
 
 function lb_app_url(): string
@@ -215,13 +314,17 @@ function lb_verify_stripe_signature(string $payload, string $sigHeader, string $
  */
 function lb_smtp_send(array $mailCfg, string $toEmail, string $subject, string $plainBody, string $htmlBody): array
 {
-    $host = (string)($mailCfg['smtp_host'] ?? '');
+    $host = trim((string)($mailCfg['smtp_host'] ?? ''));
     $port = (int)($mailCfg['smtp_port'] ?? 465);
-    $secure = strtolower((string)($mailCfg['smtp_secure'] ?? 'ssl'));
-    $user = (string)($mailCfg['smtp_user'] ?? '');
+    $secure = strtolower(trim((string)($mailCfg['smtp_secure'] ?? 'ssl')));
+    $user = trim((string)($mailCfg['smtp_user'] ?? ''));
     $pass = (string)($mailCfg['smtp_pass'] ?? '');
-    $fromEmail = (string)($mailCfg['from_email'] ?? $user);
+    $fromEmail = trim((string)($mailCfg['from_email'] ?? $user));
     $fromName = (string)($mailCfg['from_name'] ?? 'Love Brain');
+
+    if ($host === '' || $user === '' || $pass === '' || str_contains($pass, 'YOUR_CPANEL')) {
+        return ['ok' => false, 'error' => 'SMTP email credentials are not configured in api/config.php.'];
+    }
 
     $transport = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
     $fp = @stream_socket_client($transport, $errno, $errstr, 15);
@@ -297,28 +400,35 @@ function lb_smtp_send(array $mailCfg, string $toEmail, string $subject, string $
     $r = $cmd('DATA', [354]);
     if (!$r['ok']) { fclose($fp); return $r; }
 
+    $domain = substr(strrchr($fromEmail, '@') ?: '@lovebrainapp.havengrouphk.com', 1);
+    $messageId = '<' . bin2hex(random_bytes(12)) . '@' . $domain . '>';
     $boundary = 'lb_' . bin2hex(random_bytes(12));
     $headers = [
-        'From: ' . sprintf('"%s" <%s>', str_replace('"', '', $fromName), $fromEmail),
+        'From: ' . sprintf('"%s" <%s>', str_replace(['"', "\r", "\n"], '', $fromName), $fromEmail),
         'To: <' . $toEmail . '>',
         'Subject: ' . $subject,
         'Date: ' . date(DATE_RFC2822),
+        'Message-ID: ' . $messageId,
         'MIME-Version: 1.0',
         'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
     ];
 
+    $normPlain = str_replace("\n", "\r\n", str_replace(["\r\n", "\r"], "\n", $plainBody));
+    $normHtml = str_replace("\n", "\r\n", str_replace(["\r\n", "\r"], "\n", $htmlBody));
+
     $message = implode("\r\n", $headers) . "\r\n\r\n"
         . "--{$boundary}\r\n"
-        . "Content-Type: text/plain; charset=UTF-8\r\n\r\n"
-        . $plainBody . "\r\n\r\n"
+        . "Content-Type: text/plain; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+        . $normPlain . "\r\n\r\n"
         . "--{$boundary}\r\n"
-        . "Content-Type: text/html; charset=UTF-8\r\n\r\n"
-        . $htmlBody . "\r\n\r\n"
-        . "--{$boundary}--\r\n.";
+        . "Content-Type: text/html; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+        . $normHtml . "\r\n\r\n"
+        . "--{$boundary}--\r\n";
 
     $message = preg_replace('/(?m)^\./', '..', $message);
-    $message = substr($message, 0, -1) . '.'; // restore final dot
-    fwrite($fp, $message . "\r\n");
+    fwrite($fp, $message . ".\r\n");
     $resp = $read();
     $cmd('QUIT', [221]);
     fclose($fp);
@@ -368,7 +478,7 @@ HTML;
     }
 
     $fromEmail = (string)($mailCfg['from_email'] ?? 'noreply@lovebrainapp.havengrouphk.com');
-    $fromName = (string)($mailCfg['from_name'] ?? 'Love Brain');
+    $fromName = str_replace(['"', "\r", "\n"], '', (string)($mailCfg['from_name'] ?? 'Love Brain'));
     $headers = "From: \"{$fromName}\" <{$fromEmail}>\r\n"
         . "MIME-Version: 1.0\r\n"
         . "Content-Type: text/plain; charset=UTF-8\r\n";

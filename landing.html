@@ -1133,7 +1133,6 @@
         <div class="footer-links">
           <a href="https://lovebrainapp.havengrouphk.com/download" data-i18n="footDownload">Download App</a>
           <a href="https://lovebrainapp.havengrouphk.com/app#/legal" data-i18n="footLegal">Privacy &amp; Terms</a>
-          <a href="mailto:support@havengrouphk.com">support@havengrouphk.com</a>
         </div>
         <p style="margin:0;line-height:1.55;" data-i18n="footNote">Love Brain is a reading sanctuary, not therapy. Nothing here is a diagnosis, a couple’s program, or a substitute for care.</p>
       </footer>
@@ -1311,6 +1310,7 @@
           currentLang = lang === "tc" ? "tc" : "en";
           var dict = I18N[currentLang];
           document.documentElement.lang = currentLang === "tc" ? "zh-Hant" : "en";
+          document.title = currentLang === "tc" ? "戀愛腦 — 每天一本親密關係好書" : "Love Brain — One Relationship Book a Day";
           document.querySelectorAll("[data-i18n]").forEach(function (el) {
             var key = el.getAttribute("data-i18n");
             if (dict[key] !== undefined) el.textContent = dict[key];
@@ -1329,6 +1329,11 @@
             applyLang(btn.getAttribute("data-lang"));
           });
         });
+
+        var browserLangs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]).join(",");
+        if (/(^|,)\s*zh/i.test(browserLangs)) {
+          applyLang("tc");
+        }
 
         var isMobile =
           /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent || "") ||
