@@ -47,7 +47,7 @@ if ($action === 'grant_pro') {
     ]);
 } else {
     if (($target['membership'] ?? 'free') === 'pro' && !empty($target['stripe_subscription_id'])) {
-        $warning = 'This member has a Stripe subscription on file. Revoking Pro here updates Love Brain immediately, but please also cancel their subscription in Stripe Dashboard so they are not billed again.';
+        $warning = 'This member has a Stripe subscription on file. Revoking Premium here updates Love Brain immediately, but please also cancel their subscription in Stripe Dashboard so they are not billed again.';
     }
     $upd = $pdo->prepare("
         UPDATE users

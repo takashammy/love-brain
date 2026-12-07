@@ -94,7 +94,7 @@ if ($rawPromo !== '') {
         lb_json(['ok' => false, 'error' => 'That promo code is not valid.'], 400);
     }
     if (($promo['promo_type'] ?? 'app_pro') !== 'coaching') {
-        lb_json(['ok' => false, 'error' => 'That promo code is for app Pro membership — enter it under Profile instead.'], 400);
+        lb_json(['ok' => false, 'error' => 'That promo code is for app Premium membership — enter it under Profile instead.'], 400);
     }
     if (!empty($promo['expires_at']) && (int)$promo['expires_at'] < $now) {
         lb_json(['ok' => false, 'error' => 'That promo code has expired.'], 400);

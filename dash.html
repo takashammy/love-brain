@@ -792,11 +792,11 @@
             return '<span class="pill pill-gold">Master Admin</span>';
           }
           if (m.membership === "pro") {
-            if (m.plan === "yearly") return '<span class="pill pill-gold">Pro · Yearly</span>';
-            if (m.plan === "monthly") return '<span class="pill pill-rose">Pro · Monthly</span>';
-            if (m.plan === "manual") return '<span class="pill pill-blue">Pro · Complimentary</span>';
-            if (m.plan === "promo") return '<span class="pill pill-gold">Pro · Promo</span>';
-            return '<span class="pill pill-gold">Pro</span>';
+            if (m.plan === "yearly") return '<span class="pill pill-gold">Premium · Yearly</span>';
+            if (m.plan === "monthly") return '<span class="pill pill-rose">Premium · Monthly</span>';
+            if (m.plan === "manual") return '<span class="pill pill-blue">Premium · Complimentary</span>';
+            if (m.plan === "promo") return '<span class="pill pill-gold">Premium · Promo</span>';
+            return '<span class="pill pill-gold">Premium</span>';
           }
           return '<span class="pill pill-muted">Free</span>';
         }
@@ -1058,7 +1058,7 @@
 
           if (isPro && member.hasActiveStripeSub) {
             const ok = window.confirm(
-              "This member has an active Stripe subscription on file. Revoking Pro here removes Pro access in Love Brain immediately, but you must also cancel their subscription in Stripe Dashboard so they are not billed again. Continue?"
+              "This member has an active Stripe subscription on file. Revoking Premium here removes Premium access in Love Brain immediately, but you must also cancel their subscription in Stripe Dashboard so they are not billed again. Continue?"
             );
             if (!ok) return;
           }
@@ -1080,8 +1080,8 @@
             } else {
               STATE.banner =
                 action === "grant_pro"
-                  ? "Granted complimentary Pro access to " + member.name + "."
-                  : "Revoked Pro access for " + member.name + ".";
+                  ? "Granted complimentary Premium access to " + member.name + "."
+                  : "Revoked Premium access for " + member.name + ".";
               STATE.bannerType = "ok";
             }
             await Promise.all([loadOverview(), loadMembers()]);
@@ -1246,7 +1246,7 @@
               ? { label: "HK$ Off", type: "number", ph: "e.g. 200", val: "200" }
               : mode === "coaching_custom"
               ? { label: "Money / Offer Details", type: "text", ph: "e.g. First session HK$300", val: "" }
-              : { label: "Pro Days", type: "number", ph: "7", val: "7" };
+              : { label: "Premium Days", type: "number", ph: "7", val: "7" };
 
           const codeRows = STATE.promos.length
             ? STATE.promos
@@ -1255,7 +1255,7 @@
                   const exp = c.expiresAt ? fmtDate(c.expiresAt) : "No expiry";
                   const typePill = c.promoType === "coaching"
                     ? '<span class="pill pill-gold">Coaching</span>'
-                    : '<span class="pill pill-blue">App Pro</span>';
+                    : '<span class="pill pill-blue">App Premium</span>';
                   const status = c.active
                     ? '<span class="pill pill-green">Active</span>'
                     : '<span class="pill pill-muted">Off</span>';
@@ -1297,13 +1297,13 @@
                   `;
                 })
                 .join("")
-            : '<tr><td colspan="6" class="empty">No App Pro redemptions yet.</td></tr>';
+            : '<tr><td colspan="6" class="empty">No App Premium redemptions yet.</td></tr>';
 
           return `
             <div class="panel-head">
               <div>
                 <p class="kicker">Promotions</p>
-                <h2>Promo Codes (App Pro &amp; Coaching)</h2>
+                <h2>Promo Codes (App Premium &amp; Coaching)</h2>
               </div>
             </div>
 
@@ -1311,7 +1311,7 @@
               <div class="field" style="margin:0;">
                 <label for="promo-type">Type</label>
                 <select class="input" id="promo-type">
-                  <option value="app_pro" ${mode === "app_pro" ? "selected" : ""}>App Pro (Free Days)</option>
+                  <option value="app_pro" ${mode === "app_pro" ? "selected" : ""}>App Premium (Free Days)</option>
                   <option value="coaching_percent" ${mode === "coaching_percent" ? "selected" : ""}>Coaching (% Off)</option>
                   <option value="coaching_fixed" ${mode === "coaching_fixed" ? "selected" : ""}>Coaching (HK$ Off)</option>
                   <option value="coaching_custom" ${mode === "coaching_custom" ? "selected" : ""}>Coaching (Custom Offer)</option>
@@ -1352,7 +1352,7 @@
               </table>
             </div>
 
-            <p class="kicker" style="margin-bottom:8px;">Recent App Pro Redemptions</p>
+            <p class="kicker" style="margin-bottom:8px;">Recent App Premium Redemptions</p>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1457,12 +1457,12 @@
 
           const filters = [
             { id: "all", label: "All" },
-            { id: "pro", label: "Pro" },
+            { id: "pro", label: "Premium" },
             { id: "free", label: "Free" },
             { id: "monthly", label: "Monthly" },
             { id: "yearly", label: "Yearly" },
-            { id: "manual", label: "Manual Pro" },
-            { id: "promo", label: "Promo Pro" },
+            { id: "manual", label: "Manual Premium" },
+            { id: "promo", label: "Promo Premium" },
             { id: "active7d", label: "Active 7d" }
           ];
 
@@ -1475,10 +1475,10 @@
                     ? '<span class="pill pill-gold">Protected</span>'
                     : isPro
                     ? `<button type="button" class="btn btn-danger btn-sm" data-toggle-id="${m.id}" ${busy ? "disabled" : ""}>${
-                        busy ? "Updating…" : "Revoke Pro"
+                        busy ? "Updating…" : "Revoke Premium"
                       }</button>`
                     : `<button type="button" class="btn btn-gold btn-sm" data-toggle-id="${m.id}" ${busy ? "disabled" : ""}>${
-                        busy ? "Updating…" : "Grant Pro"
+                        busy ? "Updating…" : "Grant Premium"
                       }</button>`;
 
                   return `
@@ -1545,10 +1545,10 @@
                 </div>
 
                 <div class="kpi-card">
-                  <div class="kpi-label">Pro vs Free</div>
+                  <div class="kpi-label">Premium vs Free</div>
                   <div class="kpi-value">${esc(pro)} <span style="font-size:18px;color:var(--ink-faint);">/ ${esc(free)}</span></div>
                   <div class="split-bar"><div class="split-pro" style="width:${proPct}%;"></div></div>
-                  <div class="kpi-sub">${proPct}% Pro · ${100 - proPct}% Free</div>
+                  <div class="kpi-sub">${proPct}% Premium · ${100 - proPct}% Free</div>
                 </div>
 
                 <div class="kpi-card">
@@ -1755,7 +1755,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.3.7").catch(function () {});
+            navigator.serviceWorker.register("./sw.js?v=0.3.8").catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;

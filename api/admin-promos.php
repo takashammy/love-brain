@@ -42,7 +42,7 @@ if ($method === 'GET') {
         if ($offerLabel === '') {
             $offerLabel = $ptype === 'coaching'
                 ? (trim((string)($c['discount_value'] ?? '')) ?: 'Coaching offer')
-                : ($days . ($days === 1 ? ' day Pro' : ' days Pro'));
+                : ($days . ($days === 1 ? ' day Premium' : ' days Premium'));
         }
         $codeList[] = [
             'id' => (int)$c['id'],
@@ -110,9 +110,9 @@ if ($action === 'create') {
     if ($promoType === 'app_pro') {
         $days = (int)($body['days'] ?? 7);
         if ($days < 1 || $days > 3650) {
-            lb_json(['ok' => false, 'error' => 'Pro days must be between 1 and 3650.'], 400);
+            lb_json(['ok' => false, 'error' => 'Premium days must be between 1 and 3650.'], 400);
         }
-        $offerLabel = $days . ($days === 1 ? ' day Pro' : ' days Pro');
+        $offerLabel = $days . ($days === 1 ? ' day Premium' : ' days Premium');
     } else {
         $discountType = strtolower(trim((string)($body['discountType'] ?? 'percent')));
         if (!in_array($discountType, ['percent', 'fixed_hkd', 'custom'], true)) {

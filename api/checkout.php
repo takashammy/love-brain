@@ -14,7 +14,7 @@ if (!$user) {
 }
 
 if (($user['plan'] ?? '') === 'admin' || lb_is_master_admin($user)) {
-    lb_json(['ok' => false, 'error' => 'Master Admin accounts already have full Pro access.'], 400);
+    lb_json(['ok' => false, 'error' => 'Master Admin accounts already have full Premium access.'], 400);
 }
 
 if (
@@ -25,7 +25,7 @@ if (
 ) {
     lb_json([
         'ok' => false,
-        'error' => 'You already have an active Pro subscription. Use Manage on your profile to switch plans.',
+        'error' => 'You already have an active Premium subscription. Use Manage on your profile to switch plans.',
     ], 409);
 }
 

@@ -20,9 +20,9 @@ if ($code === '' || strlen($code) > 64) {
     lb_json(['ok' => false, 'error' => 'Please enter a valid promo code.'], 400);
 }
 
-// Don't overwrite existing Pro access (paid, admin, complimentary, or active promo)
+// Don't overwrite existing Premium access (paid, admin, complimentary, or active promo)
 if (($user['membership'] ?? 'free') === 'pro') {
-    lb_json(['ok' => false, 'error' => 'Your account already has Pro access.'], 400);
+    lb_json(['ok' => false, 'error' => 'Your account already has Premium access.'], 400);
 }
 
 $now = time();
@@ -110,5 +110,5 @@ lb_json([
     'code' => (string)$promo['code'],
     'days' => $days,
     'expiresAt' => $expiresAt,
-    'message' => "Promo code applied — you now have Pro access for {$dayLabel}.",
+    'message' => "Promo code applied — you now have Premium access for {$dayLabel}.",
 ]);

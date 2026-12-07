@@ -39,7 +39,7 @@
     practice: "04 Behavior practice",
     today: "Today",
     logged: "Logged",
-    pro: "Pro",
+    pro: "Premium",
     journalPh: "A private line. It stays on this device.",
     searchPh: "Search title, author, Chinese",
     all: "All",
@@ -53,13 +53,13 @@
     script: "Script",
     membership: "Membership",
     free: "Free user",
-    proMem: "Pro member",
-    upgradePro: "Upgrade to Pro",
+    proMem: "Premium member",
+    upgradePro: "Upgrade to Premium",
     managePro: "Manage",
     account: "Account",
     logout: "Log out",
     disclaimer: "This is a reading sanctuary, not therapy. Nothing here is a diagnosis, a couple’s program, or a substitute for care.",
-    gate: "This book sits in the Pro library. Every daily read you open stays free forever — or upgrade to Pro for all 250 volumes.",
+    gate: "This book sits in the Premium library. Every daily read you open stays free forever — or upgrade to Premium for all 250 volumes.",
     goYou: "Open profile",
     emptyDay: "Nothing logged.",
     weeklyEmpty: "Nothing logged this week yet.",
@@ -650,7 +650,7 @@
     if (res.ok && res.data && res.data.user) {
       syncUser(res.data.user);
       AUTH.promoOpen = false;
-      AUTH.promoMsg = res.data.message || "Promo code applied — Pro access unlocked.";
+      AUTH.promoMsg = res.data.message || "Promo code applied — Premium access unlocked.";
       AUTH.promoMsgError = false;
     } else {
       AUTH.promoMsg = (res.data && res.data.error) || "Could not apply that promo code.";
@@ -801,17 +801,17 @@
       }
 
       if (AUTH.user && AUTH.user.membership === "pro") {
-        AUTH.banner = "Welcome to Love Brain Pro — all 250 volumes are now unlocked.";
+        AUTH.banner = "Welcome to Love Brain Premium — all 250 volumes are now unlocked.";
         AUTH.bannerError = false;
       } else {
-        AUTH.banner = "Payment received — confirming your Pro membership…";
+        AUTH.banner = "Payment received — confirming your Premium membership…";
         AUTH.bannerError = false;
         const delays = [1500, 2500, 4000, 6000];
         let step = 0;
         const pollConfirm = async () => {
           await refreshSession();
           if (AUTH.user && AUTH.user.membership === "pro") {
-            AUTH.banner = "Welcome to Love Brain Pro — all 250 volumes are now unlocked.";
+            AUTH.banner = "Welcome to Love Brain Premium — all 250 volumes are now unlocked.";
             AUTH.bannerError = false;
             render();
             return;
@@ -820,7 +820,7 @@
           if (step < delays.length) {
             setTimeout(pollConfirm, delays[step]);
           } else {
-            AUTH.banner = "Payment received — your Pro access is taking a moment to sync. Please refresh shortly or contact support if it does not appear.";
+            AUTH.banner = "Payment received — your Premium access is taking a moment to sync. Please refresh shortly or contact support if it does not appear.";
             AUTH.bannerError = false;
             render();
           }
@@ -1255,7 +1255,7 @@
       return;
     }
     if (STATE.view === "plans") {
-      el.innerHTML = spinePair("Pro", STATE.script === "sc" ? "会员" : "會員");
+      el.innerHTML = spinePair("Premium", STATE.script === "sc" ? "会员" : "會員");
       return;
     }
     if (STATE.view === "legal") {
@@ -1851,8 +1851,8 @@
               AUTH.promoMsg
                 ? `<p class="banner-note${AUTH.promoMsgError ? " error" : ""}">${esc(AUTH.promoMsg)}</p>`
                 : isPro && userPlan === "promo"
-                ? `<p>Promo Pro active</p>`
-                : `<p>Redeem a code for Pro access</p>`
+                ? `<p>Promo Premium active</p>`
+                : `<p>Redeem a code for Premium access</p>`
             }
           </div>
           <button type="button" class="plan-btn subtle" data-promo-toggle>${AUTH.promoOpen ? "Cancel" : "Add code"}</button>
@@ -1969,13 +1969,13 @@
         <div class="pills"><span class="pill">Membership <span class="sep">|</span> ${esc(t.pro)}</span></div>
       </header>
       <button type="button" class="back-link" data-go="profile">← Back to ${esc(userName())}</button>
-      <h1 class="month-name">Love Brain Pro</h1>
+      <h1 class="month-name">Love Brain Premium</h1>
       <div class="ornament"><span class="dot"></span></div>
       <p class="plans-intro">Unlock the whole library and read whenever you want to, with new books regularly added. Every daily book you read stays free forever.</p>
       ${err}
       ${
         isPro
-          ? `<div class="banner-note">You are already a Pro member. All 250 volumes are unlocked for ${esc(
+          ? `<div class="banner-note">You are already a Premium member. All 250 volumes are unlocked for ${esc(
               AUTH.user ? AUTH.user.email : ""
             )}.</div>${proActionBlock}`
           : ""
@@ -2028,7 +2028,7 @@
       <section class="legal-section">
         <h2>Subscriptions &amp; Cancellation</h2>
         <p>Free accounts receive one daily read each day, and every daily book you open stays unlocked in your account forever.</p>
-        <p>Love Brain Pro (HK$30/month or HK$300/year) unlocks the entire library and renews automatically through Stripe. You can cancel or switch plans anytime from <strong>Manage</strong> on your profile page, and Pro access continues until the end of your current paid period.</p>
+        <p>Love Brain Premium (HK$30/month or HK$300/year) unlocks the entire library and renews automatically through Stripe. You can cancel or switch plans anytime from <strong>Manage</strong> on your profile page, and Premium access continues until the end of your current paid period.</p>
       </section>
 
       <section class="legal-section">
