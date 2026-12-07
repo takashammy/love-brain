@@ -1479,25 +1479,122 @@
   }
 
   function servicesHTML() {
+    const isZh = !!STATE.bilingual;
+    const isSc = STATE.script === "sc";
+    const copy = isZh
+      ? isSc
+        ? {
+            pillLeft: "服务",
+            pillRight: "认证人生教练",
+            title: "人生与亲密关系教练",
+            lead: "由认证人生教练主理的私密一对一面对面咨询——将阅读洞见转化为真实改变，无论你正面对感情瓶颈、走出失恋，还是寻找更清晰的人生方向。",
+            c1Title: "亲密关系教练",
+            c1Body: "由认证人生教练陪伴你觉察依附模式、提升沟通质素、建立健康界线，深化彼此的情感连结。",
+            c2Title: "人生教练",
+            c2Body: "透过有系统的一对一引导，理清个人目标、情绪习惯、自信与日常重要决定。",
+            c3Title: "伴侣与疗愈咨询",
+            c3Body: "为伴侣提供平静中立的对话空间，或在关系转折与放下之际，给予温柔而踏实的面对面支持。",
+            bookKicker: "预约咨询",
+            bookSub: "所有咨询均为面对面进行。请留下你的理想时段与 WhatsApp，我们将尽快与你确认预约。",
+            opt1: "亲密关系教练",
+            opt2: "人生教练",
+            opt3: "伴侣咨询",
+            opt4: "失恋与情绪疗愈支持",
+            waPh: "WhatsApp 号码（例：+852 9123 4567）",
+            timePh: "理想日期与时段（例：平日晚上或星期六下午）",
+            promoPh: "优惠码（选填）",
+            notesPh: "你想在咨询中聚焦的主题？（选填）",
+            cta: "预约面对面咨询",
+            ctaBusy: "正在提交预约…",
+            reqKicker: "你的预约记录",
+            inPerson: "面对面咨询",
+            promoLabel: "优惠码：",
+            statusMap: { pending: "待确认", confirmed: "已确认", completed: "已完成", cancelled: "已取消" }
+          }
+        : {
+            pillLeft: "服務",
+            pillRight: "認證人生教練",
+            title: "人生與親密關係教練",
+            lead: "由認證人生教練主理的私密一對一面對面諮詢——將閱讀洞見轉化為真實改變，無論你正面對感情瓶頸、走出失戀，還是尋找更清晰的人生方向。",
+            c1Title: "親密關係教練",
+            c1Body: "由認證人生教練陪伴你覺察依附模式、提升溝通質素、建立健康界線，深化彼此的情感連結。",
+            c2Title: "人生教練",
+            c2Body: "透過有系統的一對一引導，理清個人目標、情緒習慣、自信與日常重要決定。",
+            c3Title: "伴侶與療癒諮詢",
+            c3Body: "為伴侶提供平靜中立的對話空間，或在關係轉折與放下之際，給予溫柔而踏實的面對面支援。",
+            bookKicker: "預約諮詢",
+            bookSub: "所有諮詢均為面對面進行。請留下你的理想時段與 WhatsApp，我們將盡快與你確認預約。",
+            opt1: "親密關係教練",
+            opt2: "人生教練",
+            opt3: "伴侶諮詢",
+            opt4: "失戀與情緒療癒支援",
+            waPh: "WhatsApp 號碼（例：+852 9123 4567）",
+            timePh: "理想日期與時段（例：平日晚上或星期六下午）",
+            promoPh: "優惠碼（選填）",
+            notesPh: "你想在諮詢中聚焦的主題？（選填）",
+            cta: "預約面對面諮詢",
+            ctaBusy: "正在提交預約…",
+            reqKicker: "你的預約記錄",
+            inPerson: "面對面諮詢",
+            promoLabel: "優惠碼：",
+            statusMap: { pending: "待確認", confirmed: "已確認", completed: "已完成", cancelled: "已取消" }
+          }
+      : {
+          pillLeft: "Services",
+          pillRight: "Certified Coaching",
+          title: "Life & Relationship Coaching",
+          lead: "Private, grounded 1-on-1 in-person coaching led by a certified life coach — designed to turn insight into real change, whether you are navigating a relationship, rebuilding after heartbreak, or seeking clearer direction in life.",
+          c1Title: "Relationship Coaching",
+          c1Body: "Work with a certified life coach to understand attachment patterns, strengthen communication, set healthy boundaries, and build deeper emotional intimacy.",
+          c2Title: "Life Coaching",
+          c2Body: "Gain clarity on personal goals, emotional habits, confidence, and everyday decisions with structured 1-on-1 support.",
+          c3Title: "Couples & Healing Sessions",
+          c3Body: "A calm, neutral space for partners to reconnect — or compassionate in-person guidance through transitions and letting go.",
+          bookKicker: "Book a session",
+          bookSub: "All coaching sessions are held in person. Share your preferred time and WhatsApp below and we will confirm your slot.",
+          opt1: "Relationship Coaching",
+          opt2: "Life Coaching",
+          opt3: "Couples Session",
+          opt4: "Breakup & Healing Support",
+          waPh: "WhatsApp number (e.g. +852 9123 4567)",
+          timePh: "Preferred day & time (e.g. Weekday evenings)",
+          promoPh: "Promo code (optional)",
+          notesPh: "What would you like to focus on? (optional)",
+          cta: "Book a session",
+          ctaBusy: "Sending request…",
+          reqKicker: "Your booking requests",
+          inPerson: "In-Person",
+          promoLabel: "Promo: ",
+          statusMap: { pending: "Pending", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" }
+        };
+
+    const serviceNameMap = {
+      "Relationship Coaching": copy.opt1,
+      "Life Coaching": copy.opt2,
+      "Couples Session": copy.opt3,
+      "Breakup & Healing Support": copy.opt4
+    };
+
     const msgBanner = AUTH.bookingMsg
       ? `<div class="banner-note${AUTH.bookingMsgError ? " error" : ""}">${esc(AUTH.bookingMsg)}</div>`
       : "";
 
     const myBookings = AUTH.bookings.length
       ? `<section class="module" style="margin-top:22px;">
-          <p class="kicker">Your booking requests</p>
+          <p class="kicker">${esc(copy.reqKicker)}</p>
           <div class="booking-list">
             ${AUTH.bookings
               .map((b) => {
                 const st = String(b.status || "pending");
-                const label = st.charAt(0).toUpperCase() + st.slice(1);
+                const label = copy.statusMap[st] || (st.charAt(0).toUpperCase() + st.slice(1));
+                const sName = serviceNameMap[b.serviceType] || b.serviceType;
                 return `<div class="booking-item">
                   <div class="booking-item-top">
-                    <strong>${esc(b.serviceType)}</strong>
+                    <strong>${esc(sName)}</strong>
                     <span class="booking-status status-${esc(st)}">${esc(label)}</span>
                   </div>
-                  <p class="booking-meta">In-Person · ${esc(b.preferredTime)}${b.whatsapp ? ` · WhatsApp ${esc(b.whatsapp)}` : ""}</p>
-                  ${b.promoCode ? `<p class="booking-meta" style="color:#f3d79b;">Promo: ${esc(b.promoCode)}${b.promoOffer ? ` (${esc(b.promoOffer)})` : ""}</p>` : ""}
+                  <p class="booking-meta">${esc(copy.inPerson)} · ${esc(b.preferredTime)}${b.whatsapp ? ` · WhatsApp ${esc(b.whatsapp)}` : ""}</p>
+                  ${b.promoCode ? `<p class="booking-meta" style="color:#f3d79b;">${esc(copy.promoLabel)}${esc(b.promoCode)}${b.promoOffer ? ` (${esc(b.promoOffer)})` : ""}</p>` : ""}
                   ${b.notes ? `<p class="booking-note">${esc(b.notes)}</p>` : ""}
                 </div>`;
               })
@@ -1508,46 +1605,44 @@
 
     return `
       <header class="row-top">
-        <div class="pills"><span class="pill">Services <span class="sep">|</span> Certified Coaching</span></div>
+        <div class="pills"><span class="pill">${esc(copy.pillLeft)} <span class="sep">|</span> ${esc(copy.pillRight)}</span></div>
       </header>
-      <h1 class="month-name">Life &amp; Relationship Coaching</h1>
+      <h1 class="month-name">${esc(copy.title)}</h1>
       <div class="ornament"><span class="dot"></span></div>
 
-      <p class="service-lead">
-        Private, grounded 1-on-1 in-person coaching led by a certified life coach — designed to turn insight into real change, whether you are navigating a relationship, rebuilding after heartbreak, or seeking clearer direction in life.
-      </p>
+      <p class="service-lead">${esc(copy.lead)}</p>
 
       <div class="service-cards">
         <div class="service-card">
-          <span class="kicker">Relationship Coaching</span>
-          <p>Work with a certified life coach to understand attachment patterns, strengthen communication, set healthy boundaries, and build deeper emotional intimacy.</p>
+          <span class="kicker">${esc(copy.c1Title)}</span>
+          <p>${esc(copy.c1Body)}</p>
         </div>
         <div class="service-card">
-          <span class="kicker">Life Coaching</span>
-          <p>Gain clarity on personal goals, emotional habits, confidence, and everyday decisions with structured 1-on-1 support.</p>
+          <span class="kicker">${esc(copy.c2Title)}</span>
+          <p>${esc(copy.c2Body)}</p>
         </div>
         <div class="service-card">
-          <span class="kicker">Couples &amp; Healing Sessions</span>
-          <p>A calm, neutral space for partners to reconnect — or compassionate in-person guidance through transitions and letting go.</p>
+          <span class="kicker">${esc(copy.c3Title)}</span>
+          <p>${esc(copy.c3Body)}</p>
         </div>
       </div>
 
       <section class="module" style="margin-top:20px;">
-        <p class="kicker">Book a session</p>
-        <p class="service-sub">All coaching sessions are held in person. Share your preferred time and WhatsApp below and we will confirm your slot.</p>
+        <p class="kicker">${esc(copy.bookKicker)}</p>
+        <p class="service-sub">${esc(copy.bookSub)}</p>
         ${msgBanner}
         <form class="splash-form" data-booking-form style="margin-top:12px;">
           <select class="splash-field service-select" name="serviceType" required>
-            <option value="Relationship Coaching">Relationship Coaching</option>
-            <option value="Life Coaching">Life Coaching</option>
-            <option value="Couples Session">Couples Session</option>
-            <option value="Breakup & Healing Support">Breakup &amp; Healing Support</option>
+            <option value="Relationship Coaching">${esc(copy.opt1)}</option>
+            <option value="Life Coaching">${esc(copy.opt2)}</option>
+            <option value="Couples Session">${esc(copy.opt3)}</option>
+            <option value="Breakup & Healing Support">${esc(copy.opt4)}</option>
           </select>
-          <input class="splash-field" type="tel" name="whatsapp" placeholder="WhatsApp number (e.g. +852 9123 4567)" autocomplete="tel" required />
-          <input class="splash-field" type="text" name="preferredTime" placeholder="Preferred day &amp; time (e.g. Weekday evenings)" required />
-          <input class="splash-field" type="text" name="promoCode" placeholder="Promo code (optional)" autocomplete="off" autocapitalize="characters" />
-          <textarea class="journal" name="notes" placeholder="What would you like to focus on? (optional)" style="min-height:76px;"></textarea>
-          <button type="submit" class="splash-cta" ${AUTH.bookingBusy ? "disabled" : ""}>${AUTH.bookingBusy ? "Sending request…" : "Book a session"}</button>
+          <input class="splash-field" type="tel" name="whatsapp" placeholder="${esc(copy.waPh)}" autocomplete="tel" required />
+          <input class="splash-field" type="text" name="preferredTime" placeholder="${esc(copy.timePh)}" required />
+          <input class="splash-field" type="text" name="promoCode" placeholder="${esc(copy.promoPh)}" autocomplete="off" autocapitalize="characters" />
+          <textarea class="journal" name="notes" placeholder="${esc(copy.notesPh)}" style="min-height:76px;"></textarea>
+          <button type="submit" class="splash-cta" ${AUTH.bookingBusy ? "disabled" : ""}>${esc(AUTH.bookingBusy ? copy.ctaBusy : copy.cta)}</button>
         </form>
       </section>
 
