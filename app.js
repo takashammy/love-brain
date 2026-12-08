@@ -920,6 +920,236 @@
     return dates;
   }
 
+  function readingStreak() {
+    const dates = Object.keys(STATE.logs || {})
+      .filter((iso) => {
+        const day = STATE.logs[iso];
+        return day && Object.keys(day).length > 0;
+      })
+      .sort();
+    if (!dates.length) return { current: 0, best: 0, milestone: "" };
+
+    const toDayNum = (iso) => {
+      const [y, m, d] = iso.split("-").map(Number);
+      return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+    };
+    const nums = [...new Set(dates.map(toDayNum))].sort((a, b) => a - b);
+
+    // Best streak (allow 1-day gentle grace? Keep consecutive days for best, and 1-day grace for current)
+    let best = 1;
+    let run = 1;
+    for (let i = 1; i < nums.length; i++) {
+      if (nums[i] - nums[i - 1] <= 2) {
+        run += 1;
+        if (run > best) best = run;
+      } else {
+        run = 1;
+      }
+    }
+
+    const todayNum = toDayNum(todayIso());
+    const last = nums[nums.length - 1];
+    let current = 0;
+    // Gentle 1-day grace window: still active if read today, yesterday, or 2 days ago
+    if (todayNum - last <= 2) {
+      current = 1;
+      for (let i = nums.length - 2; i >= 0; i--) {
+        if (nums[i + 1] - nums[i] <= 2) {
+          current += 1;
+        } else {
+          break;
+        }
+      }
+    }
+
+    let milestone = "";
+    if (current >= 30) milestone = "30+ days of showing up for your relationships.";
+    else if (current >= 14) milestone = "Two steady weeks of deeper love & clarity.";
+    else if (current >= 7) milestone = "7 days of showing up for your relationships.";
+    else if (current >= 3) milestone = "A gentle daily rhythm is taking root.";
+
+    return { current, best: Math.max(best, current), milestone };
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const str = String(text || "").trim();
+    if (!str) return [];
+    // Support both space-separated English and CJK characters
+    const hasSpaces = str.includes(" ");
+    const tokens = hasSpaces ? str.split(/(\s+)/) : Array.from(str);
+    const lines = [];
+    let cur = "";
+    for (const tok of tokens) {
+      const test = cur + tok;
+      if (ctx.measureText(test).width > maxWidth && cur.trim() !== "") {
+        lines.push(cur.trim());
+        cur = tok.trimStart();
+      } else {
+        cur = test;
+      }
+    }
+    if (cur.trim() !== "") lines.push(cur.trim());
+    return lines;
+  }
+
+  async function shareQuoteCard(bookId, btnEl) {
+    const book = bookById(bookId);
+    if (!book) return;
+    const origLabel = btnEl ? btnEl.textContent : "";
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "Creating card…";
+    }
+    try {
+      const W = 1080;
+      const H = 1920;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // Signature Love Brain twilight gradient
+      const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      bg.addColorStop(0, "#1c152b");
+      bg.addColorStop(0.45, "#46293d");
+      bg.addColorStop(0.75, "#7d5355");
+      bg.addColorStop(1, "#263344");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle warm glow
+      const glow = ctx.createRadialGradient(W * 0.5, H * 0.46, 40, W * 0.5, H * 0.46, W * 0.72);
+      glow.addColorStop(0, "rgba(224, 180, 100, 0.14)");
+      glow.addColorStop(1, "rgba(224, 180, 100, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Hairline editorial border
+      ctx.strokeStyle = "rgba(243, 230, 216, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56, 56, W - 112, H - 112);
+
+      // Top brand kicker
+      ctx.fillStyle = "rgba(243, 230, 216, 0.72)";
+      ctx.font = '500 26px Inter, -apple-system, sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("LOVE BRAIN  ·  戀愛腦", W / 2, 168);
+
+      // Subtle top rule
+      ctx.strokeStyle = "rgba(243, 230, 216, 0.25)";
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 120, 206);
+      ctx.lineTo(W / 2 + 120, 206);
+      ctx.stroke();
+
+      // Main English quote
+      const bilingual = !!STATE.bilingual;
+      const quoteEn = `“${String(book.quoteEn || "").replace(/^[“"]|[”"]$/g, "")}”`;
+      ctx.fillStyle = "#f7ede2";
+      ctx.font = 'italic 54px Newsreader, Georgia, serif';
+      const enLines = wrapCanvasText(ctx, quoteEn, W - 220).slice(0, 9);
+
+      let y = bilingual ? 480 : 610;
+      const enStep = 74;
+      for (const line of enLines) {
+        ctx.fillText(line, W / 2, y);
+        y += enStep;
+      }
+
+      // Chinese quote if bilingual is on
+      if (bilingual && book.quoteCn) {
+        y += 30;
+        const quoteZh = cn(book.quoteCn);
+        ctx.fillStyle = "rgba(243, 230, 216, 0.86)";
+        ctx.font = '400 38px "Noto Serif TC", "Noto Serif SC", serif';
+        const zhLines = wrapCanvasText(ctx, quoteZh, W - 240).slice(0, 6);
+        for (const line of zhLines) {
+          ctx.fillText(line, W / 2, y);
+          y += 60;
+        }
+      }
+
+      // Ornament dot + divider
+      y = Math.max(y + 56, 1280);
+      ctx.fillStyle = "#e0b464";
+      ctx.beginPath();
+      ctx.arc(W / 2, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Book title & author
+      y += 68;
+      ctx.fillStyle = "#f3e6d8";
+      ctx.font = '500 34px Newsreader, Georgia, serif';
+      const titleLines = wrapCanvasText(ctx, bookTitleFlat(book), W - 240).slice(0, 2);
+      for (const line of titleLines) {
+        ctx.fillText(line, W / 2, y);
+        y += 46;
+      }
+      if (bilingual && book.titleCn) {
+        ctx.fillStyle = "rgba(243, 230, 216, 0.78)";
+        ctx.font = '400 28px "Noto Serif TC", "Noto Serif SC", serif';
+        ctx.fillText(cn(book.titleCn), W / 2, y + 6);
+        y += 44;
+      }
+      ctx.fillStyle = "rgba(243, 230, 216, 0.6)";
+      ctx.font = '400 24px Inter, -apple-system, sans-serif';
+      ctx.fillText(String(book.authorLine || ""), W / 2, y + 10);
+
+      // Bottom logo + domain
+      try {
+        const logoImg = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = "./media/logo.png";
+        });
+        const lSize = 84;
+        ctx.drawImage(logoImg, (W - lSize) / 2, H - 258, lSize, lSize);
+      } catch {
+        /* ignore if offline without logo */
+      }
+
+      ctx.fillStyle = "rgba(243, 230, 216, 0.82)";
+      ctx.font = '500 24px Inter, -apple-system, sans-serif';
+      ctx.fillText("戀愛腦 · Love Brain", W / 2, H - 134);
+      ctx.fillStyle = "rgba(243, 230, 216, 0.5)";
+      ctx.font = '400 20px Inter, -apple-system, sans-serif';
+      ctx.fillText("lovebrainapp.havengrouphk.com", W / 2, H - 98);
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 0.95));
+      if (!blob) throw new Error("Could not create image");
+      const filename = `love-brain-${book.id}.png`;
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: bookTitleFlat(book),
+          text: `${quoteEn} — Love Brain 戀愛腦`
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+    } catch (err) {
+      if (err && err.name !== "AbortError") {
+        /* user cancelled share or fallback */
+      }
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = origLabel || "Share quote";
+      }
+    }
+  }
+
   function weekStats() {
     const dates = weekBounds();
     const bookRead = new Set();
@@ -956,10 +1186,16 @@
         const blob = [
           b.titleFlatEn,
           b.titleLinesEn.join(" "),
-          cn(b.titleCn),
+          b.titleCn && b.titleCn.tc,
+          b.titleCn && b.titleCn.sc,
           b.authorLine,
+          b.categoryEn,
           b.themeEn,
-          cn(b.themeCn),
+          b.themeCn && b.themeCn.tc,
+          b.themeCn && b.themeCn.sc,
+          b.quoteEn,
+          b.quoteCn && b.quoteCn.tc,
+          b.quoteCn && b.quoteCn.sc,
           b.leadEn,
           ...(b.highlights || []).map((h) => h.titleEn + " " + cn(h.titleCn))
         ]
@@ -1344,10 +1580,15 @@
       .join("");
 
     const saved = isSaved(book.id);
+    const streak = readingStreak();
+    const streakPill = streak.current >= 1
+      ? `<span class="pill streak-pill">${streak.current}d streak</span>`
+      : "";
     return `
       <header class="row-top">
         <div class="pills">
           <span class="pill">${esc(topLabel)} <span class="sep">|</span> ${esc(book.categoryEn)}</span>
+          ${streakPill}
         </div>
         <button type="button" class="heart" data-save="${esc(book.id)}" aria-pressed="${saved ? "true" : "false"}" aria-label="${esc(saved ? t.saved : t.save)}">${ICONS.fav}</button>
       </header>
@@ -1359,6 +1600,9 @@
       <div class="ornament"><span class="dot"></span></div>
       <blockquote class="quote">${esc(book.quoteEn)}</blockquote>
       ${bilingual ? `<p class="quote-cn cn-only">${esc(cn(book.quoteCn))}</p>` : ""}
+      <div class="share-row">
+        <button type="button" class="share-btn" data-share-quote="${esc(book.id)}">Share quote</button>
+      </div>
       <p class="section-label">${esc(t.coreThesis)}</p>
       <p class="thesis">${esc(book.thesisEn)}</p>
       ${bilingual ? `<p class="thesis-cn cn-only">${esc(cn(book.thesisCn))}</p>` : ""}
@@ -1471,8 +1715,11 @@
         <div class="pills"><span class="pill">Library <span class="sep">|</span> ${esc(t.canon)}</span></div>
       </header>
       ${gate}
+      <div class="search-wrap">
+        <input class="search" type="search" value="${esc(STATE.query)}" placeholder="Search 250 books, topics, authors, or 中文…" data-search />
+        ${STATE.query ? `<button type="button" class="search-clear" data-clear-search aria-label="Clear search">×</button>` : ""}
+      </div>
       <div class="chips">${chips}</div>
-      <input class="search" type="search" value="${esc(STATE.query)}" placeholder="${esc(t.searchPh)}" data-search>
       ${count}
       ${items}
     `;
@@ -1877,10 +2124,18 @@
 
       <section class="module profile-weekly">
         <p class="kicker">${esc(t.weekly)}</p>
-        <div class="metrics">
-          <div class="metric"><b>${stats.books}</b><span>${esc(t.booksRead)}</span></div>
-          <div class="metric"><b>${stats.practices}</b><span>${esc(t.practices)}</span></div>
-        </div>
+        ${(() => {
+          const streak = readingStreak();
+          return `
+            <div class="metrics">
+              <div class="metric"><b>${stats.books}</b><span>${esc(t.booksRead)}</span></div>
+              <div class="metric"><b>${stats.practices}</b><span>${esc(t.practices)}</span></div>
+              <div class="metric"><b>${streak.current}d</b><span>Streak</span></div>
+              <div class="metric"><b>${streak.best}d</b><span>Best</span></div>
+            </div>
+            ${streak.milestone ? `<p class="streak-note">${esc(streak.milestone)}</p>` : ""}
+          `;
+        })()}
         ${list}
         <textarea class="journal" data-weeknote placeholder="${esc(t.weeklyNotePh)}">${esc(STATE.weeklyNote)}</textarea>
         <button type="button" class="export" data-export>${esc(t.export)}</button>
@@ -2041,7 +2296,7 @@
 
   function onAppClick(e) {
     const el = e.target.closest(
-      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout], [data-pw-toggle], [data-promo-toggle]"
+      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout], [data-pw-toggle], [data-promo-toggle], [data-share-quote], [data-clear-search]"
     );
     if (!el) return;
 
@@ -2110,6 +2365,17 @@
       AUTH.pwOpen = !AUTH.pwOpen;
       AUTH.pwMsg = "";
       render();
+      return;
+    }
+    if (el.hasAttribute("data-share-quote")) {
+      shareQuoteCard(el.getAttribute("data-share-quote"), el);
+      return;
+    }
+    if (el.hasAttribute("data-clear-search")) {
+      STATE.query = "";
+      render();
+      const inp = document.querySelector("[data-search]");
+      if (inp) inp.focus();
       return;
     }
     if (el.hasAttribute("data-promo-toggle")) {

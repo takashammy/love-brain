@@ -1933,7 +1933,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.3.9").catch(function () {});
+            navigator.serviceWorker.register("./sw.js?v=0.4.0").catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;

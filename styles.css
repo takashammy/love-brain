@@ -1644,3 +1644,61 @@ html.en-only .cn-only {
 .profile-favs {
   margin-top: 18px;
 }
+
+
+/* Daily Streak, Share Quote Card & Upgraded Library Search */
+.streak-pill {
+  border-color: rgba(224, 180, 100, 0.45);
+  color: #f3d79b;
+}
+.streak-note {
+  margin: 10px 0 4px;
+  font-size: 0.88rem;
+  font-style: italic;
+  color: #f3d79b;
+  opacity: 0.9;
+}
+.share-row {
+  margin: 12px 0 6px;
+}
+.share-btn {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.share-btn:hover,
+.share-btn:active {
+  color: var(--ink);
+  border-color: rgba(243, 230, 216, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+}
+.search-wrap {
+  position: relative;
+  margin: 0 0 12px;
+}
+.search-wrap .search {
+  margin: 0;
+  padding-right: 34px;
+}
+.search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
