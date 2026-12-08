@@ -206,7 +206,7 @@ jobs:
             "dash.html"
             ".htaccess"
           )
-          MEDIA_FILES=("media/splash.jpg" "media/splash-zh.jpg")
+          MEDIA_FILES=("media/splash.jpg" "media/splash-zh.jpg" "media/logo.png")
           API_FILES=(
             "api/db.php"
             "api/helpers.php"
