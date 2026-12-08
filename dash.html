@@ -7,12 +7,13 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Haven Admin" />
+    <meta name="apple-mobile-web-app-title" content="LB dash" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Haven Admin — Love Brain</title>
-    <link rel="manifest" href="./manifest-dash.json?v=0.3.3" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <title>LB dash — Love Brain</title>
+    <link rel="manifest" href="./manifest-dash.json?v=0.4.1" />
+    <link rel="icon" href="./icon-192.png?v=0.4.1" type="image/png" />
+    <link rel="icon" href="./icon.svg?v=0.4.1" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.1" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -1114,7 +1115,7 @@
 
         async function handleToggleAlerts() {
           if (!("Notification" in window)) {
-            STATE.banner = "Notifications are not supported in this browser. Install Haven Admin to your Home Screen first.";
+            STATE.banner = "Notifications are not supported in this browser. Install LB dash to your Home Screen first.";
             STATE.bannerType = "warn";
             render();
             return;
@@ -1139,7 +1140,7 @@
           try { localStorage.setItem("haven_admin_alerts", "1"); } catch {}
           checkNewEventsForAlerts(true);
           startAlertPolling();
-          await sendPwaAlert("Haven Admin Alerts On", "You will be notified of new sign-ups and coaching bookings.");
+          await sendPwaAlert("LB dash Alerts On", "You will be notified of new sign-ups and coaching bookings.");
           STATE.banner = "PWA alerts enabled for new sign-ups and coaching bookings.";
           STATE.bannerType = "ok";
           render();
@@ -1933,7 +1934,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.4.0").catch(function () {});
+            navigator.serviceWorker.register("./sw.js?v=0.4.1").catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;
