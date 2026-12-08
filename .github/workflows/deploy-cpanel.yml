@@ -219,6 +219,7 @@ jobs:
             "api/admin-promos.php"
             "api/service-book.php"
             "api/admin-bookings.php"
+            "api/admin-user-action.php"
             "api/me.php"
             "api/logout.php"
             "api/sync.php"

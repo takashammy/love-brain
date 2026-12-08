@@ -86,11 +86,12 @@ function lb_db(): PDO
         lb_ensure_default_promo($pdo);
         return $pdo;
     } catch (Throwable $e) {
+        error_log('Love Brain DB error: ' . $e->getMessage());
         http_response_code(503);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'ok' => false,
-            'error' => 'Database connection failed: ' . $e->getMessage(),
+            'error' => 'Service temporarily unavailable. Please try again in a moment.',
         ]);
         exit;
     }

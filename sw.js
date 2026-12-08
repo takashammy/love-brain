@@ -1,4 +1,4 @@
-const CACHE = "keep-shell-v0.3.8";
+const CACHE = "keep-shell-v0.3.9";
 const SHELL = ["./", "./app.html", "./download.html", "./styles.css", "./app.js", "./books.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -39,5 +39,18 @@ self.addEventListener("fetch", (event) => {
         if (isScript || isStyle) return new Response("", { status: 504, statusText: "offline" });
         return caches.match("./app.html");
       })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/dash";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.includes(target) && "focus" in c) return c.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(target);
+    })
   );
 });

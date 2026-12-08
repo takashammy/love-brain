@@ -707,6 +707,8 @@
           refreshBusy: false,
           banner: "",
           bannerType: "ok", // ok | warn | error
+          tempReset: null,
+          alertsEnabled: (function () { try { return localStorage.getItem("haven_admin_alerts") === "1"; } catch { return false; } })()
           authEmail: "",
           authBusy: false,
           authSent: false,
@@ -1006,6 +1008,8 @@
           const ok = await loadOverview();
           if (ok) {
             await Promise.all([loadMembers(), loadPromos(), loadBookings(), loadHealth()]);
+            checkNewEventsForAlerts(true);
+            startAlertPolling();
           }
           STATE.refreshBusy = false;
           render();
@@ -1048,6 +1052,141 @@
           STATE.devMagicLink = "";
           STATE.banner = "";
           STATE.phase = "signin";
+          render();
+        }
+
+        let alertPollTimer = null;
+
+        async function sendPwaAlert(title, body) {
+          if (!("Notification" in window) || Notification.permission !== "granted") return;
+          const opts = { body, icon: "./media/logo.png", badge: "./icon.svg", data: { url: "/dash" } };
+          try {
+            if ("serviceWorker" in navigator) {
+              const reg = await navigator.serviceWorker.ready;
+              if (reg && reg.showNotification) {
+                await reg.showNotification(title, opts);
+                return;
+              }
+            }
+          } catch {}
+          try { new Notification(title, opts); } catch {}
+        }
+
+        function checkNewEventsForAlerts(isInitial) {
+          if (!STATE.alertsEnabled) return;
+          try {
+            const maxBookingId = STATE.bookings.reduce((m, b) => Math.max(m, Number(b.id) || 0), 0);
+            const maxUserId = STATE.members.reduce((m, u) => Math.max(m, Number(u.id) || 0), 0);
+            const prevBooking = Number(localStorage.getItem("haven_last_booking_id") || "0");
+            const prevUser = Number(localStorage.getItem("haven_last_user_id") || "0");
+
+            if (!isInitial) {
+              if (prevBooking > 0 && maxBookingId > prevBooking) {
+                const newest = STATE.bookings.find((b) => Number(b.id) === maxBookingId);
+                sendPwaAlert(
+                  "New Coaching Booking",
+                  newest ? `${newest.userName} requested ${newest.serviceType} (${newest.preferredTime})` : "A new coaching booking arrived."
+                );
+              }
+              if (prevUser > 0 && maxUserId > prevUser) {
+                const newestU = STATE.members.find((u) => Number(u.id) === maxUserId);
+                sendPwaAlert(
+                  "New Love Brain Member",
+                  newestU ? `${newestU.name} (${newestU.email}) just signed up.` : "A new member signed up."
+                );
+              }
+            }
+            if (maxBookingId > prevBooking) localStorage.setItem("haven_last_booking_id", String(maxBookingId));
+            if (maxUserId > prevUser) localStorage.setItem("haven_last_user_id", String(maxUserId));
+          } catch {}
+        }
+
+        function startAlertPolling() {
+          if (alertPollTimer) clearInterval(alertPollTimer);
+          if (!STATE.alertsEnabled) return;
+          alertPollTimer = setInterval(async () => {
+            if (STATE.phase !== "ready" || !STATE.alertsEnabled) return;
+            await Promise.all([loadMembers(), loadBookings()]);
+            checkNewEventsForAlerts(false);
+            render();
+          }, 60000);
+        }
+
+        async function handleToggleAlerts() {
+          if (!("Notification" in window)) {
+            STATE.banner = "Notifications are not supported in this browser. Install Haven Admin to your Home Screen first.";
+            STATE.bannerType = "warn";
+            render();
+            return;
+          }
+          if (STATE.alertsEnabled) {
+            STATE.alertsEnabled = false;
+            try { localStorage.setItem("haven_admin_alerts", "0"); } catch {}
+            if (alertPollTimer) clearInterval(alertPollTimer);
+            STATE.banner = "PWA alerts turned off.";
+            STATE.bannerType = "ok";
+            render();
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          if (perm !== "granted") {
+            STATE.banner = "Please allow notifications in your browser or phone settings to receive alerts.";
+            STATE.bannerType = "warn";
+            render();
+            return;
+          }
+          STATE.alertsEnabled = true;
+          try { localStorage.setItem("haven_admin_alerts", "1"); } catch {}
+          checkNewEventsForAlerts(true);
+          startAlertPolling();
+          await sendPwaAlert("Haven Admin Alerts On", "You will be notified of new sign-ups and coaching bookings.");
+          STATE.banner = "PWA alerts enabled for new sign-ups and coaching bookings.";
+          STATE.bannerType = "ok";
+          render();
+        }
+
+        async function handleResetPassword(member) {
+          if (member.isMasterAdmin || STATE.busyUserId) return;
+          if (!window.confirm("Generate a new temporary password for " + member.name + " (" + member.email + ")? They will be logged out of old sessions.")) return;
+          STATE.busyUserId = member.id;
+          STATE.banner = "";
+          STATE.tempReset = null;
+          render();
+          const res = await apiFetch("./api/admin-user-action.php", {
+            method: "POST",
+            body: { userId: member.id, action: "reset_password" }
+          });
+          STATE.busyUserId = null;
+          if (res.ok && res.data && res.data.tempPassword) {
+            STATE.tempReset = { name: res.data.name, email: res.data.email, tempPassword: res.data.tempPassword };
+            STATE.banner = "";
+          } else {
+            STATE.banner = (res.data && res.data.error) || "Could not reset password.";
+            STATE.bannerType = "error";
+          }
+          render();
+        }
+
+        async function handleDeleteUser(member) {
+          if (member.isMasterAdmin || STATE.busyUserId) return;
+          if (!window.confirm("Permanently delete " + member.name + " (" + member.email + ") and all their data? This cannot be undone.")) return;
+          STATE.busyUserId = member.id;
+          STATE.banner = "";
+          STATE.tempReset = null;
+          render();
+          const res = await apiFetch("./api/admin-user-action.php", {
+            method: "POST",
+            body: { userId: member.id, action: "delete_user" }
+          });
+          STATE.busyUserId = null;
+          if (res.ok) {
+            STATE.banner = "Deleted account for " + member.name + ".";
+            STATE.bannerType = "ok";
+            await Promise.all([loadOverview(), loadMembers(), loadBookings()]);
+          } else {
+            STATE.banner = (res.data && res.data.error) || "Could not delete member.";
+            STATE.bannerType = "error";
+          }
           render();
         }
 
@@ -1473,13 +1612,15 @@
                   const busy = STATE.busyUserId === m.id;
                   const actionCell = m.isMasterAdmin
                     ? '<span class="pill pill-gold">Protected</span>'
-                    : isPro
-                    ? `<button type="button" class="btn btn-danger btn-sm" data-toggle-id="${m.id}" ${busy ? "disabled" : ""}>${
-                        busy ? "Updating…" : "Revoke Premium"
-                      }</button>`
-                    : `<button type="button" class="btn btn-gold btn-sm" data-toggle-id="${m.id}" ${busy ? "disabled" : ""}>${
-                        busy ? "Updating…" : "Grant Premium"
-                      }</button>`;
+                    : `<div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                        ${
+                          isPro
+                            ? `<button type="button" class="btn btn-danger btn-sm" data-toggle-id="${m.id}" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Revoke Premium"}</button>`
+                            : `<button type="button" class="btn btn-gold btn-sm" data-toggle-id="${m.id}" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Grant Premium"}</button>`
+                        }
+                        <button type="button" class="btn btn-sm" data-reset-pw-id="${m.id}" ${busy ? "disabled" : ""}>Reset PW</button>
+                        <button type="button" class="btn btn-danger btn-sm" data-delete-user-id="${m.id}" ${busy ? "disabled" : ""}>Delete</button>
+                      </div>`;
 
                   return `
                     <tr>
@@ -1523,6 +1664,9 @@
                   </div>
                 </div>
                 <div class="top-actions">
+                  <button type="button" class="btn btn-sm ${STATE.alertsEnabled ? "btn-gold" : ""}" id="btn-alerts">
+                    ${STATE.alertsEnabled ? "Alerts: On" : "Enable Alerts"}
+                  </button>
                   <a href="/app" class="btn btn-sm">Open App</a>
                   <button type="button" class="btn btn-sm" id="btn-refresh" ${STATE.refreshBusy ? "disabled" : ""}>
                     ${STATE.refreshBusy ? "Refreshing…" : "Refresh"}
@@ -1530,6 +1674,18 @@
                   <button type="button" class="btn btn-sm" id="btn-logout">Sign Out</button>
                 </div>
               </header>
+
+              ${
+                STATE.tempReset
+                  ? `<div class="notice ok" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                      <div>
+                        Temporary password for <strong>${esc(STATE.tempReset.name)}</strong> (${esc(STATE.tempReset.email)}):
+                        <code style="font-size:15px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,0.35);margin-left:6px;letter-spacing:0.08em;">${esc(STATE.tempReset.tempPassword)}</code>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-primary" id="btn-copy-temp-pw">Copy Password</button>
+                    </div>`
+                  : ""
+              }
 
               ${
                 STATE.banner
@@ -1631,6 +1787,14 @@
             </div>
           `;
 
+          document.getElementById("btn-alerts").addEventListener("click", handleToggleAlerts);
+          const copyPwBtn = document.getElementById("btn-copy-temp-pw");
+          if (copyPwBtn && STATE.tempReset) {
+            copyPwBtn.addEventListener("click", () => {
+              navigator.clipboard && navigator.clipboard.writeText(STATE.tempReset.tempPassword);
+              copyPwBtn.textContent = "Copied!";
+            });
+          }
           document.getElementById("btn-refresh").addEventListener("click", loadAll);
           document.getElementById("btn-logout").addEventListener("click", handleLogout);
 
@@ -1716,6 +1880,20 @@
               if (member) handleTogglePro(member);
             });
           });
+          root.querySelectorAll("[data-reset-pw-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = Number(btn.getAttribute("data-reset-pw-id"));
+              const member = STATE.members.find((m) => m.id === id);
+              if (member) handleResetPassword(member);
+            });
+          });
+          root.querySelectorAll("[data-delete-user-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = Number(btn.getAttribute("data-delete-user-id"));
+              const member = STATE.members.find((m) => m.id === id);
+              if (member) handleDeleteUser(member);
+            });
+          });
 
           document.getElementById("btn-prev").addEventListener("click", async () => {
             if (STATE.page > 1) {
@@ -1755,7 +1933,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.3.8").catch(function () {});
+            navigator.serviceWorker.register("./sw.js?v=0.3.9").catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;
