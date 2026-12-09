@@ -1900,6 +1900,12 @@
   function favouritesHTML() {
     const t = ui();
     const bilingual = STATE.bilingual;
+    const isSc = STATE.script === "sc";
+    const copy = bilingual
+      ? isSc
+        ? { pillLeft: "收藏", pillRight: "已收藏", back: "← 返回 ", title: "我的收藏", empty: "暂时还没有收藏的书籍。" }
+        : { pillLeft: "收藏", pillRight: "已收藏", back: "← 返回 ", title: "我的收藏", empty: "暫時還沒有收藏的書籍。" }
+      : { pillLeft: t.favourites, pillRight: t.saved, back: "← Back to ", title: t.favourites, empty: t.noSaved };
     const books = savedIds()
       .map((id) => BOOKS.find((b) => b.id === id))
       .filter(Boolean);
@@ -1907,12 +1913,12 @@
 
     return `
       <header class="row-top">
-        <div class="pills"><span class="pill">${esc(t.favourites)} <span class="sep">|</span> ${esc(t.saved)}</span></div>
+        <div class="pills"><span class="pill">${esc(copy.pillLeft)} <span class="sep">|</span> ${esc(copy.pillRight)}</span></div>
       </header>
-      <button type="button" class="back-link" data-go="profile">← Back to ${esc(userName())}</button>
-      <h1 class="month-name">${esc(t.favourites)}</h1>
+      <button type="button" class="back-link" data-go="profile">${esc(copy.back)}${esc(userName())}</button>
+      <h1 class="month-name">${esc(copy.title)}</h1>
       <div class="ornament"><span class="dot"></span></div>
-      <ul class="catalog">${items || `<li class="quiet-note">${esc(t.noSaved)}</li>`}</ul>
+      <ul class="catalog">${items || `<li class="quiet-note">${esc(copy.empty)}</li>`}</ul>
     `;
   }
 
@@ -2000,6 +2006,195 @@
 
   function profileHTML() {
     const t = ui();
+    const isZh = !!STATE.bilingual;
+    const isSc = STATE.script === "sc";
+    const c = isZh
+      ? isSc
+        ? {
+            pill: "个人档案",
+            weekly: "每周回顾",
+            booksRead: "已读书籍",
+            practices: "已实践",
+            streak: "连续天数",
+            best: "最佳记录",
+            weeklyEmpty: "本周还没有阅读记录。",
+            weeklyNotePh: "写下你这一周的感情与自我觉察…",
+            exportBtn: "导出笔记",
+            favKicker: "我的收藏",
+            noSaved: "暂时还没有收藏的书籍。",
+            savedOne: "已收藏 1 本书",
+            savedMany: (n) => `已收藏 ${n} 本书`,
+            viewBtn: "查看",
+            membership: "会员资格",
+            freeUser: "免费用户",
+            proMem: "Premium 会员",
+            planAdmin: "主管理员",
+            planYearly: "年费方案",
+            planMonthly: "月费方案",
+            planManual: "礼遇会员",
+            planPromo: "优惠体验",
+            renews: "续订日期：",
+            ends: "到期日期：",
+            opening: "正在开启…",
+            manage: "管理订阅",
+            adminBtn: "管理后台",
+            active: "使用中",
+            upgradeBtn: "升级 Premium",
+            langKicker: "语言显示",
+            langOn: "中英双语",
+            langOff: "仅显示英文",
+            scriptKicker: "中文字体",
+            trad: "繁体中文",
+            simp: "简体中文",
+            account: "账户",
+            logout: "登出",
+            pwKicker: "密码",
+            cancel: "取消",
+            change: "更改",
+            curPwPh: "当前密码",
+            newPwPh: "新密码（至少 8 个字符）",
+            saving: "正在保存…",
+            savePw: "保存新密码",
+            promoKicker: "优惠码",
+            promoActive: "Premium 优惠体验使用中",
+            promoHint: "输入优惠码解锁 Premium 会员",
+            addCode: "输入优惠码",
+            promoPh: "请输入优惠码",
+            applying: "正在套用…",
+            applyPromo: "套用优惠码",
+            legal: "隐私与条款",
+            support: "客服支持：",
+            disclaimer: "所有内容仅供自我反思与成长参考，并不替代专业心理或医疗咨询。",
+            brand: "恋爱脑 · Love Brain",
+            milestones: {
+              30: "已连续 30 天以上用心经营亲密关系。",
+              14: "稳步坚持两周，让爱与清晰成为习惯。",
+              7: "连续 7 天为更好的关系迈出一步。",
+              3: "温柔的每日阅读节奏正在形成。"
+            }
+          }
+        : {
+            pill: "個人檔案",
+            weekly: "每週回顧",
+            booksRead: "已讀書籍",
+            practices: "已實踐",
+            streak: "連續天數",
+            best: "最佳紀錄",
+            weeklyEmpty: "本週還沒有閱讀記錄。",
+            weeklyNotePh: "寫下你這一週的感情與自我覺察…",
+            exportBtn: "匯出筆記",
+            favKicker: "我的收藏",
+            noSaved: "暫時還沒有收藏的書籍。",
+            savedOne: "已收藏 1 本書",
+            savedMany: (n) => `已收藏 ${n} 本書`,
+            viewBtn: "查看",
+            membership: "會員資格",
+            freeUser: "免費用戶",
+            proMem: "Premium 會員",
+            planAdmin: "主管理員",
+            planYearly: "年費方案",
+            planMonthly: "月費方案",
+            planManual: "禮遇會員",
+            planPromo: "優惠體驗",
+            renews: "續訂日期：",
+            ends: "到期日期：",
+            opening: "正在開啟…",
+            manage: "管理訂閱",
+            adminBtn: "管理後台",
+            active: "使用中",
+            upgradeBtn: "升級 Premium",
+            langKicker: "語言顯示",
+            langOn: "中英雙語",
+            langOff: "僅顯示英文",
+            scriptKicker: "中文字體",
+            trad: "繁體中文",
+            simp: "簡體中文",
+            account: "帳戶",
+            logout: "登出",
+            pwKicker: "密碼",
+            cancel: "取消",
+            change: "更改",
+            curPwPh: "目前密碼",
+            newPwPh: "新密碼（至少 8 個字元）",
+            saving: "正在儲存…",
+            savePw: "儲存新密碼",
+            promoKicker: "優惠碼",
+            promoActive: "Premium 優惠體驗使用中",
+            promoHint: "輸入優惠碼解鎖 Premium 會員",
+            addCode: "輸入優惠碼",
+            promoPh: "請輸入優惠碼",
+            applying: "正在套用…",
+            applyPromo: "套用優惠碼",
+            legal: "私隱與條款",
+            support: "客戶支援：",
+            disclaimer: "所有內容僅供自我反思與成長參考，並不替代專業心理或醫療諮詢。",
+            brand: "戀愛腦 · Love Brain",
+            milestones: {
+              30: "已連續 30 天以上用心經營親密關係。",
+              14: "穩步堅持兩週，讓愛與清晰成為習慣。",
+              7: "連續 7 天為更好的關係邁出一步。",
+              3: "溫柔的每日閱讀節奏正在形成。"
+            }
+          }
+      : {
+          pill: "Profile",
+          weekly: t.weekly,
+          booksRead: t.booksRead,
+          practices: t.practices,
+          streak: "Streak",
+          best: "Best",
+          weeklyEmpty: t.weeklyEmpty,
+          weeklyNotePh: t.weeklyNotePh,
+          exportBtn: t.export,
+          favKicker: t.favourites,
+          noSaved: t.noSaved,
+          savedOne: "1 saved book",
+          savedMany: (n) => `${n} saved books`,
+          viewBtn: "View",
+          membership: t.membership,
+          freeUser: t.free,
+          proMem: t.proMem,
+          planAdmin: "Master Admin",
+          planYearly: "Yearly",
+          planMonthly: "Monthly",
+          planManual: "Complimentary",
+          planPromo: "Promo",
+          renews: "Renews ",
+          ends: "Ends ",
+          opening: "Opening…",
+          manage: t.managePro,
+          adminBtn: "Admin",
+          active: "Active",
+          upgradeBtn: t.pro,
+          langKicker: t.bilingual,
+          langOn: t.bilingualOn,
+          langOff: t.bilingualOff,
+          scriptKicker: t.script,
+          trad: "Traditional",
+          simp: "Simplified",
+          account: t.account,
+          logout: t.logout,
+          pwKicker: "Password",
+          cancel: "Cancel",
+          change: "Change",
+          curPwPh: "Current password",
+          newPwPh: "New password (8+ characters)",
+          saving: "Saving…",
+          savePw: "Save new password",
+          promoKicker: "Promo code",
+          promoActive: "Promo Premium active",
+          promoHint: "Redeem a code for Premium access",
+          addCode: "Add code",
+          promoPh: "Enter promo code",
+          applying: "Applying…",
+          applyPromo: "Apply promo code",
+          legal: "Privacy & Terms",
+          support: "Support: ",
+          disclaimer: t.disclaimer,
+          brand: "Love Brain",
+          milestones: null
+        };
+
     const stats = weekStats();
     const ids = [];
     stats.rows.forEach((r) => {
@@ -2019,35 +2214,35 @@
         </li>`;
           })
           .join("")}</ul>`
-      : `<p class="empty-inspect">${esc(t.weeklyEmpty)}</p>`;
+      : `<p class="empty-inspect">${esc(c.weeklyEmpty)}</p>`;
 
     const isPro = STATE.membership === "pro";
     const userPlan = AUTH.user && AUTH.user.plan ? String(AUTH.user.plan) : "";
     const planLabel =
       isPro && userPlan === "admin"
-        ? `${t.proMem} · Master Admin`
+        ? `${c.proMem} · ${c.planAdmin}`
         : isPro && userPlan === "yearly"
-        ? `${t.proMem} · Yearly`
+        ? `${c.proMem} · ${c.planYearly}`
         : isPro && userPlan === "monthly"
-        ? `${t.proMem} · Monthly`
+        ? `${c.proMem} · ${c.planMonthly}`
         : isPro && userPlan === "manual"
-        ? `${t.proMem} · Complimentary`
+        ? `${c.proMem} · ${c.planManual}`
         : isPro && userPlan === "promo"
-        ? `${t.proMem} · Promo`
+        ? `${c.proMem} · ${c.planPromo}`
         : isPro
-        ? t.proMem
-        : t.free;
+        ? c.proMem
+        : c.freeUser;
 
     let renewalNote = "";
     if (isPro && AUTH.user && AUTH.user.currentPeriodEnd && userPlan !== "admin" && userPlan !== "manual") {
       try {
-        const renewDate = new Date(Number(AUTH.user.currentPeriodEnd) * 1000).toLocaleDateString("en-US", {
+        const renewDate = new Date(Number(AUTH.user.currentPeriodEnd) * 1000).toLocaleDateString(isZh ? "zh-HK" : "en-US", {
           month: "short",
           day: "numeric",
           year: "numeric"
         });
-        const dateVerb = userPlan === "promo" ? "Ends" : "Renews";
-        renewalNote = `<p style="margin-top:2px;font-size:12px;opacity:0.65;">${dateVerb} ${esc(renewDate)}</p>`;
+        const dateVerb = userPlan === "promo" ? c.ends : c.renews;
+        renewalNote = `<p style="margin-top:2px;font-size:12px;opacity:0.65;">${esc(dateVerb)}${esc(renewDate)}</p>`;
       } catch {
         renewalNote = "";
       }
@@ -2056,12 +2251,12 @@
     const membershipAction = isPro
       ? AUTH.user && AUTH.user.hasBillingPortal
         ? `<button type="button" class="plan-btn subtle" data-portal ${AUTH.portalBusy ? "disabled" : ""}>${
-            AUTH.portalBusy ? "Opening…" : esc(t.managePro)
+            AUTH.portalBusy ? esc(c.opening) : esc(c.manage)
           }</button>`
         : userPlan === "admin"
-        ? `<a class="plan-btn subtle" href="/dash" style="text-decoration:none;">Admin</a>`
-        : `<span class="plan-btn subtle" aria-label="Active">Active</span>`
-      : `<button type="button" class="plan-btn" data-go="plans">${esc(t.pro)}</button>`;
+        ? `<a class="plan-btn subtle" href="/dash" style="text-decoration:none;">${esc(c.adminBtn)}</a>`
+        : `<span class="plan-btn subtle" aria-label="${esc(c.active)}">${esc(c.active)}</span>`
+      : `<button type="button" class="plan-btn" data-go="plans">${esc(c.upgradeBtn)}</button>`;
 
     const banner = AUTH.banner
       ? `<div class="banner-note${AUTH.bannerError ? " error" : ""}">${esc(AUTH.banner)}</div>`
@@ -2070,45 +2265,45 @@
     const accountRow = AUTH.user
       ? `<div class="setting">
           <div>
-            <span class="kicker">${esc(t.account)}</span>
+            <span class="kicker">${esc(c.account)}</span>
             <p>${esc(AUTH.user.email)}</p>
           </div>
-          <button type="button" class="plan-btn subtle" data-logout>${esc(t.logout)}</button>
+          <button type="button" class="plan-btn subtle" data-logout>${esc(c.logout)}</button>
         </div>
         <div class="setting">
           <div>
-            <span class="kicker">Password</span>
+            <span class="kicker">${esc(c.pwKicker)}</span>
             ${AUTH.pwMsg ? `<p class="banner-note${AUTH.pwMsgError ? " error" : ""}">${esc(AUTH.pwMsg)}</p>` : "<p>••••••••</p>"}
           </div>
-          <button type="button" class="plan-btn subtle" data-pw-toggle>${AUTH.pwOpen ? "Cancel" : "Change"}</button>
+          <button type="button" class="plan-btn subtle" data-pw-toggle>${AUTH.pwOpen ? esc(c.cancel) : esc(c.change)}</button>
         </div>
         ${
           AUTH.pwOpen
             ? `<form class="splash-form" data-pw-form style="margin:8px 0 16px;">
-                <input class="splash-field" type="password" name="currentPassword" placeholder="Current password" autocomplete="current-password" required />
-                <input class="splash-field" type="password" name="newPassword" placeholder="New password (8+ characters)" autocomplete="new-password" required />
-                <button type="submit" class="splash-cta" ${AUTH.pwBusy ? "disabled" : ""}>${AUTH.pwBusy ? "Saving…" : "Save new password"}</button>
+                <input class="splash-field" type="password" name="currentPassword" placeholder="${esc(c.curPwPh)}" autocomplete="current-password" required />
+                <input class="splash-field" type="password" name="newPassword" placeholder="${esc(c.newPwPh)}" autocomplete="new-password" required />
+                <button type="submit" class="splash-cta" ${AUTH.pwBusy ? "disabled" : ""}>${AUTH.pwBusy ? esc(c.saving) : esc(c.savePw)}</button>
               </form>`
             : ""
         }
         <div class="setting">
           <div>
-            <span class="kicker">Promo code</span>
+            <span class="kicker">${esc(c.promoKicker)}</span>
             ${
               AUTH.promoMsg
                 ? `<p class="banner-note${AUTH.promoMsgError ? " error" : ""}">${esc(AUTH.promoMsg)}</p>`
                 : isPro && userPlan === "promo"
-                ? `<p>Promo Premium active</p>`
-                : `<p>Redeem a code for Premium access</p>`
+                ? `<p>${esc(c.promoActive)}</p>`
+                : `<p>${esc(c.promoHint)}</p>`
             }
           </div>
-          <button type="button" class="plan-btn subtle" data-promo-toggle>${AUTH.promoOpen ? "Cancel" : "Add code"}</button>
+          <button type="button" class="plan-btn subtle" data-promo-toggle>${AUTH.promoOpen ? esc(c.cancel) : esc(c.addCode)}</button>
         </div>
         ${
           AUTH.promoOpen
             ? `<form class="splash-form" data-promo-form style="margin:8px 0 16px;">
-                <input class="splash-field" type="text" name="promoCode" placeholder="Enter promo code" autocomplete="off" autocapitalize="characters" required />
-                <button type="submit" class="splash-cta" ${AUTH.promoBusy ? "disabled" : ""}>${AUTH.promoBusy ? "Applying…" : "Apply promo code"}</button>
+                <input class="splash-field" type="text" name="promoCode" placeholder="${esc(c.promoPh)}" autocomplete="off" autocapitalize="characters" required />
+                <button type="submit" class="splash-cta" ${AUTH.promoBusy ? "disabled" : ""}>${AUTH.promoBusy ? esc(c.applying) : esc(c.applyPromo)}</button>
               </form>`
             : ""
         }`
@@ -2116,46 +2311,55 @@
 
     return `
       <header class="row-top">
-        <div class="pills"><span class="pill">Profile <span class="sep">|</span> ${esc(userName())}</span></div>
+        <div class="pills"><span class="pill">${esc(c.pill)} <span class="sep">|</span> ${esc(userName())}</span></div>
       </header>
       <h1 class="month-name">${esc(userName())}</h1>
       <div class="ornament"><span class="dot"></span></div>
       ${banner}
 
       <section class="module profile-weekly">
-        <p class="kicker">${esc(t.weekly)}</p>
+        <p class="kicker">${esc(c.weekly)}</p>
         ${(() => {
           const streak = readingStreak();
+          let msText = streak.milestone;
+          if (c.milestones) {
+            if (streak.current >= 30) msText = c.milestones[30];
+            else if (streak.current >= 14) msText = c.milestones[14];
+            else if (streak.current >= 7) msText = c.milestones[7];
+            else if (streak.current >= 3) msText = c.milestones[3];
+            else msText = "";
+          }
+          const unit = isZh ? "天" : "d";
           return `
             <div class="metrics">
-              <div class="metric"><b>${stats.books}</b><span>${esc(t.booksRead)}</span></div>
-              <div class="metric"><b>${stats.practices}</b><span>${esc(t.practices)}</span></div>
-              <div class="metric"><b>${streak.current}d</b><span>Streak</span></div>
-              <div class="metric"><b>${streak.best}d</b><span>Best</span></div>
+              <div class="metric"><b>${stats.books}</b><span>${esc(c.booksRead)}</span></div>
+              <div class="metric"><b>${stats.practices}</b><span>${esc(c.practices)}</span></div>
+              <div class="metric"><b>${streak.current}${unit}</b><span>${esc(c.streak)}</span></div>
+              <div class="metric"><b>${streak.best}${unit}</b><span>${esc(c.best)}</span></div>
             </div>
-            ${streak.milestone ? `<p class="streak-note">${esc(streak.milestone)}</p>` : ""}
+            ${msText ? `<p class="streak-note">${esc(msText)}</p>` : ""}
           `;
         })()}
         ${list}
-        <textarea class="journal" data-weeknote placeholder="${esc(t.weeklyNotePh)}">${esc(STATE.weeklyNote)}</textarea>
-        <button type="button" class="export" data-export>${esc(t.export)}</button>
+        <textarea class="journal" data-weeknote placeholder="${esc(c.weeklyNotePh)}">${esc(STATE.weeklyNote)}</textarea>
+        <button type="button" class="export" data-export>${esc(c.exportBtn)}</button>
       </section>
 
       <div class="setting">
         <div>
-          <span class="kicker">${esc(t.favourites)}</span>
+          <span class="kicker">${esc(c.favKicker)}</span>
           <p>${(() => {
             const count = savedIds().filter((id) => BOOKS.some((b) => b.id === id)).length;
-            if (!count) return esc(t.noSaved);
-            return count === 1 ? "1 saved book" : `${count} saved books`;
+            if (!count) return esc(c.noSaved);
+            return count === 1 ? esc(c.savedOne) : esc(c.savedMany(count));
           })()}</p>
         </div>
-        <button type="button" class="plan-btn subtle" data-go="favourites">View</button>
+        <button type="button" class="plan-btn subtle" data-go="favourites">${esc(c.viewBtn)}</button>
       </div>
 
       <div class="setting">
         <div>
-          <span class="kicker">${esc(t.membership)}</span>
+          <span class="kicker">${esc(c.membership)}</span>
           <p>${esc(planLabel)}</p>
           ${renewalNote}
         </div>
@@ -2163,8 +2367,8 @@
       </div>
       <div class="setting">
         <div>
-          <span class="kicker">${esc(t.bilingual)}</span>
-          <p>${esc(STATE.bilingual ? t.bilingualOn : t.bilingualOff)}</p>
+          <span class="kicker">${esc(c.langKicker)}</span>
+          <p>${esc(STATE.bilingual ? c.langOn : c.langOff)}</p>
         </div>
         <div class="seg">
           <button type="button" data-bilingual="off" aria-pressed="${!STATE.bilingual}">EN</button>
@@ -2173,26 +2377,103 @@
       </div>
       <div class="setting">
         <div>
-          <span class="kicker">${esc(t.script)}</span>
-          <p>${STATE.script === "sc" ? "Simplified" : "Traditional"}</p>
+          <span class="kicker">${esc(c.scriptKicker)}</span>
+          <p>${esc(STATE.script === "sc" ? c.simp : c.trad)}</p>
         </div>
         <div class="seg">
-          <button type="button" data-script="tc" aria-pressed="${STATE.script === "tc"}">Trad</button>
-          <button type="button" data-script="sc" aria-pressed="${STATE.script === "sc"}">Simp</button>
+          <button type="button" data-script="tc" aria-pressed="${STATE.script === "tc"}">${isZh ? "繁體" : "Trad"}</button>
+          <button type="button" data-script="sc" aria-pressed="${STATE.script === "sc"}">${isZh ? "简体" : "Simp"}</button>
         </div>
       </div>
       ${accountRow}
       <div class="legal-links">
-        <button type="button" data-go="legal">Privacy &amp; Terms</button>
-        <a href="mailto:${esc(SUPPORT_EMAIL)}">Support: ${esc(SUPPORT_EMAIL)}</a>
+        <button type="button" data-go="legal">${esc(c.legal)}</button>
+        <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(c.support)}${esc(SUPPORT_EMAIL)}</a>
       </div>
-      <p class="disclaimer">${esc(t.disclaimer)}</p>
-      <p class="version">Love Brain</p>
+      <p class="disclaimer">${esc(c.disclaimer)}</p>
+      <p class="version">${esc(c.brand)}</p>
     `;
   }
 
   function plansHTML() {
     const t = ui();
+    const isZh = !!STATE.bilingual;
+    const isSc = STATE.script === "sc";
+    const c = isZh
+      ? isSc
+        ? {
+            pillLeft: "会员方案",
+            pillRight: "Premium",
+            back: "← 返回 ",
+            title: "恋爱脑 Premium",
+            intro: "随时解锁全部 250 本亲密关系好书，并持续更新新书。你读过的每日免费书籍将永久免费保留。",
+            already: (em) => `你已经是 Premium 会员，${em} 已解锁全部 250 本好书。`,
+            opening: "正在开启…",
+            manageBtn: "管理或更改方案",
+            backProfile: "返回个人档案",
+            openingCheckout: "正在跳转结账…",
+            monthlyKicker: "月费方案",
+            perMonth: "/ 月",
+            monthlyDesc: "无限阅读全部 250 本好书，随时可取消。",
+            chooseMonthly: "选择月费方案",
+            yearlyKicker: "年费方案",
+            saveBadge: "立省 HK$60",
+            perYear: "/ 年",
+            yearlyDesc: "全年无限阅读全部 250 本好书——相当于免费赠送 2 个月。",
+            chooseYearly: "选择年费方案",
+            legal: "隐私与条款",
+            billingHelp: "账单客服：",
+            footer: "由 Stripe 提供安全加密收款。所有内容仅供自我反思与成长参考。"
+          }
+        : {
+            pillLeft: "會員方案",
+            pillRight: "Premium",
+            back: "← 返回 ",
+            title: "戀愛腦 Premium",
+            intro: "隨時解鎖全部 250 本親密關係好書，並持續更新新書。你讀過的每日免費書籍將永久免費保留。",
+            already: (em) => `你已經是 Premium 會員，${em} 已解鎖全部 250 本好書。`,
+            opening: "正在開啟…",
+            manageBtn: "管理或更改方案",
+            backProfile: "返回個人檔案",
+            openingCheckout: "正在跳轉結帳…",
+            monthlyKicker: "月費方案",
+            perMonth: "/ 月",
+            monthlyDesc: "無限閱讀全部 250 本好書，隨時可取消。",
+            chooseMonthly: "選擇月費方案",
+            yearlyKicker: "年費方案",
+            saveBadge: "激慳 HK$60",
+            perYear: "/ 年",
+            yearlyDesc: "全年無限閱讀全部 250 本好書——相當於免費贈送 2 個月。",
+            chooseYearly: "選擇年費方案",
+            legal: "私隱與條款",
+            billingHelp: "帳單支援：",
+            footer: "由 Stripe 提供安全加密收款。所有內容僅供自我反思與成長參考。"
+          }
+      : {
+          pillLeft: "Membership",
+          pillRight: t.pro,
+          back: "← Back to ",
+          title: "Love Brain Premium",
+          intro: "Unlock the whole library and read whenever you want to, with new books regularly added. Every daily book you read stays free forever.",
+          already: (em) => `You are already a Premium member. All 250 volumes are unlocked for ${em}.`,
+          opening: "Opening…",
+          manageBtn: "Manage or Switch Plan",
+          backProfile: "Back to Profile",
+          openingCheckout: "Opening checkout…",
+          monthlyKicker: "Monthly",
+          perMonth: "/ month",
+          monthlyDesc: "Full access to all 250 volumes. Cancel anytime.",
+          chooseMonthly: "Choose Monthly",
+          yearlyKicker: "Yearly",
+          saveBadge: "Save HK$60",
+          perYear: "/ year",
+          yearlyDesc: "Full access to all 250 volumes for a full year — two months free.",
+          chooseYearly: "Choose Yearly",
+          legal: "Privacy & Terms",
+          billingHelp: "Billing help: ",
+          footer: `Secure billing by Stripe. ${t.disclaimer}`
+        };
+
     const isPro = STATE.membership === "pro";
     const hasPortal = !!(AUTH.user && AUTH.user.hasBillingPortal);
     const err = AUTH.checkoutError
@@ -2202,64 +2483,62 @@
     const proActionBlock = isPro
       ? hasPortal
         ? `<div style="margin:14px 0 18px;"><button type="button" class="splash-cta" data-portal ${AUTH.portalBusy ? "disabled" : ""}>${
-            AUTH.portalBusy ? "Opening…" : "Manage or Switch Plan"
+            AUTH.portalBusy ? esc(c.opening) : esc(c.manageBtn)
           }</button></div>`
-        : `<div style="margin:14px 0 18px;"><button type="button" class="splash-cta" data-go="profile">Back to Profile</button></div>`
+        : `<div style="margin:14px 0 18px;"><button type="button" class="splash-cta" data-go="profile">${esc(c.backProfile)}</button></div>`
       : "";
 
     const monthlyBtn = isPro
       ? ""
       : `<button type="button" class="splash-cta" data-checkout="monthly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
-          AUTH.checkoutBusyPlan === "monthly" ? "Opening checkout…" : "Choose Monthly"
+          AUTH.checkoutBusyPlan === "monthly" ? esc(c.openingCheckout) : esc(c.chooseMonthly)
         }</button>`;
 
     const yearlyBtn = isPro
       ? ""
       : `<button type="button" class="splash-cta" data-checkout="yearly" ${AUTH.checkoutBusy ? "disabled" : ""}>${
-          AUTH.checkoutBusyPlan === "yearly" ? "Opening checkout…" : "Choose Yearly"
+          AUTH.checkoutBusyPlan === "yearly" ? esc(c.openingCheckout) : esc(c.chooseYearly)
         }</button>`;
 
     return `
       <header class="row-top">
-        <div class="pills"><span class="pill">Membership <span class="sep">|</span> ${esc(t.pro)}</span></div>
+        <div class="pills"><span class="pill">${esc(c.pillLeft)} <span class="sep">|</span> ${esc(c.pillRight)}</span></div>
       </header>
-      <button type="button" class="back-link" data-go="profile">← Back to ${esc(userName())}</button>
-      <h1 class="month-name">Love Brain Premium</h1>
+      <button type="button" class="back-link" data-go="profile">${esc(c.back)}${esc(userName())}</button>
+      <h1 class="month-name">${esc(c.title)}</h1>
       <div class="ornament"><span class="dot"></span></div>
-      <p class="plans-intro">Unlock the whole library and read whenever you want to, with new books regularly added. Every daily book you read stays free forever.</p>
+      <p class="plans-intro">${esc(c.intro)}</p>
       ${err}
       ${
         isPro
-          ? `<div class="banner-note">You are already a Premium member. All 250 volumes are unlocked for ${esc(
-              AUTH.user ? AUTH.user.email : ""
-            )}.</div>${proActionBlock}`
+          ? `<div class="banner-note">${esc(c.already(AUTH.user ? AUTH.user.email : ""))}</div>${proActionBlock}`
           : ""
       }
       <div class="plans-grid">
         <article class="plan-card">
           <div class="plan-card-head">
-            <span class="kicker">Monthly</span>
+            <span class="kicker">${esc(c.monthlyKicker)}</span>
           </div>
-          <p class="plan-price">HK$30<span>/ month</span></p>
-          <p class="plan-desc">Full access to all 250 volumes. Cancel anytime.</p>
+          <p class="plan-price">HK$30<span>${esc(c.perMonth)}</span></p>
+          <p class="plan-desc">${esc(c.monthlyDesc)}</p>
           ${monthlyBtn}
         </article>
 
         <article class="plan-card featured">
           <div class="plan-card-head">
-            <span class="kicker">Yearly</span>
-            <span class="plan-badge">Save HK$60</span>
+            <span class="kicker">${esc(c.yearlyKicker)}</span>
+            <span class="plan-badge">${esc(c.saveBadge)}</span>
           </div>
-          <p class="plan-price">HK$300<span>/ year</span></p>
-          <p class="plan-desc">Full access to all 250 volumes for a full year — two months free.</p>
+          <p class="plan-price">HK$300<span>${esc(c.perYear)}</span></p>
+          <p class="plan-desc">${esc(c.yearlyDesc)}</p>
           ${yearlyBtn}
         </article>
       </div>
       <div class="legal-links">
-        <button type="button" data-go="legal">Privacy &amp; Terms</button>
-        <a href="mailto:${esc(SUPPORT_EMAIL)}">Billing help: ${esc(SUPPORT_EMAIL)}</a>
+        <button type="button" data-go="legal">${esc(c.legal)}</button>
+        <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(c.billingHelp)}${esc(SUPPORT_EMAIL)}</a>
       </div>
-      <p class="disclaimer">Secure billing by Stripe. ${esc(t.disclaimer)}</p>
+      <p class="disclaimer">${esc(c.footer)}</p>
     `;
   }
 
