@@ -27,3 +27,21 @@ self.addEventListener("notificationclick", (event) => {
     })
   );
 });
+
+self.addEventListener("push", (event) => {
+  let data = { title: "Love Brain", body: "Tonight’s read is ready.", url: "/app", icon: "/icon-192.png", badge: "/icon-192.png" };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") data = Object.assign(data, parsed);
+    }
+  } catch {}
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Love Brain", {
+      body: data.body || "",
+      icon: data.icon || "/icon-192.png",
+      badge: data.badge || "/icon-192.png",
+      data: { url: data.url || "/app" }
+    })
+  );
+});

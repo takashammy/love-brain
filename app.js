@@ -112,6 +112,14 @@
     bookingBusy: false,
     bookingMsg: "",
     bookingMsgError: false,
+    pushSubscribed: false,
+    pushBusy: false,
+    pushMsg: "",
+    audioPlaying: false,
+    audioPaused: false,
+    audioRate: 1,
+    audioLang: "en",
+    audioBookId: "",
     localFallback: false
   };
 
@@ -695,6 +703,188 @@
       AUTH.bookingMsgError = true;
     }
     render();
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const pad = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const b64 = (base64String + pad).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(b64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  async function refreshPushState() {
+    if (AUTH.localFallback || !AUTH.user) return;
+    const res = await apiFetch("./api/push-subscribe.php?scope=app", { method: "GET" });
+    if (res.ok && res.data) {
+      AUTH.pushSubscribed = !!res.data.subscribed;
+      if (STATE.view === "profile") render();
+    }
+  }
+
+  async function toggleDailyReminder() {
+    if (AUTH.pushBusy) return;
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      AUTH.pushMsg = STATE.bilingual ? "請先將 App 加至主畫面以啟用推送提醒。" : "Install Love Brain to your Home Screen to enable daily reminders.";
+      render();
+      return;
+    }
+    AUTH.pushBusy = true;
+    AUTH.pushMsg = "";
+    render();
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (AUTH.pushSubscribed) {
+        const sub = await reg.pushManager.getSubscription();
+        const ep = sub ? sub.endpoint : "";
+        if (sub) await sub.unsubscribe().catch(() => {});
+        await apiFetch("./api/push-subscribe.php", {
+          method: "POST",
+          body: { action: "unsubscribe", scope: "app", endpoint: ep }
+        });
+        AUTH.pushSubscribed = false;
+        AUTH.pushMsg = STATE.bilingual ? "已關閉每日提醒。" : "Daily 9:30 PM reminder turned off.";
+      } else {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          AUTH.pushMsg = STATE.bilingual ? "請在手機設定中允許通知權限。" : "Please allow notifications in your phone settings.";
+        } else {
+          const keyRes = await apiFetch("./api/push-subscribe.php?scope=app", { method: "GET" });
+          if (!keyRes.ok || !keyRes.data || !keyRes.data.publicKey) {
+            throw new Error("Could not load push key.");
+          }
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(keyRes.data.publicKey)
+            });
+          }
+          const lang = STATE.bilingual ? (STATE.script === "sc" ? "sc" : "tc") : "en";
+          const saveRes = await apiFetch("./api/push-subscribe.php", {
+            method: "POST",
+            body: { action: "subscribe", scope: "app", lang, subscription: sub.toJSON() }
+          });
+          if (saveRes.ok) {
+            AUTH.pushSubscribed = true;
+            AUTH.pushMsg = STATE.bilingual ? "已開啟：每晚 9:30 提醒（當天已讀則不打擾）。" : "On: 9:30 PM HKT reminder (skipped if you already read today).";
+          } else {
+            AUTH.pushMsg = (saveRes.data && saveRes.data.error) || "Could not enable reminders.";
+          }
+        }
+      }
+    } catch {
+      AUTH.pushMsg = STATE.bilingual ? "暫時未能啟用推送提醒，請稍後再試。" : "Could not enable push reminders right now.";
+    } finally {
+      AUTH.pushBusy = false;
+      render();
+    }
+  }
+
+  /* Master-Admin-only Audio Preview (Option A: built-in phone speechSynthesis) */
+  let audioQueue = [];
+  let audioIdx = 0;
+
+  function stopAudio(shouldRender = true) {
+    audioQueue = [];
+    audioIdx = 0;
+    AUTH.audioPlaying = false;
+    AUTH.audioPaused = false;
+    AUTH.audioBookId = "";
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch {}
+    if (shouldRender && STATE.view === "reader") render();
+  }
+
+  function pickVoice(langCode) {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const target = langCode === "yue" ? ["zh-HK", "yue"] : langCode === "zh" ? ["zh-TW", "zh-CN", "zh"] : ["en-US", "en-GB", "en"];
+    for (const pref of target) {
+      const hit = voices.find((v) => (v.lang || "").toLowerCase().startsWith(pref.toLowerCase()));
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function buildBookSpeechChunks(book, langCode) {
+    const isZhVoice = langCode === "yue" || langCode === "zh";
+    const parts = [];
+    if (isZhVoice) {
+      if (book.titleCn) parts.push(cn(book.titleCn));
+      if (book.quoteCn) parts.push(cn(book.quoteCn));
+      if (book.thesisCn) parts.push(cn(book.thesisCn));
+      (book.highlights || []).forEach((h) => {
+        if (h.plainCn) parts.push(cn(h.plainCn));
+      });
+    } else {
+      parts.push(bookTitleFlat(book));
+      if (book.quoteEn) parts.push(book.quoteEn);
+      if (book.thesisEn) parts.push(book.thesisEn);
+      (book.highlights || []).forEach((h) => {
+        if (h.titleEn) parts.push(h.titleEn);
+        if (h.plainEn) parts.push(h.plainEn);
+      });
+    }
+    const chunks = [];
+    parts.forEach((txt) => {
+      const clean = String(txt || "").trim();
+      if (!clean) return;
+      const sentences = clean.split(/(?<=[.!?。！？])\s*/).filter(Boolean);
+      sentences.forEach((st) => {
+        if (st.trim()) chunks.push(st.trim());
+      });
+    });
+    return chunks;
+  }
+
+  function speakNextChunk() {
+    if (!AUTH.audioPlaying || audioIdx >= audioQueue.length) {
+      stopAudio(true);
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(audioQueue[audioIdx]);
+    const voice = pickVoice(AUTH.audioLang);
+    if (voice) u.voice = voice;
+    u.lang = AUTH.audioLang === "yue" ? "zh-HK" : AUTH.audioLang === "zh" ? "zh-TW" : "en-US";
+    u.rate = AUTH.audioRate || 1;
+    u.onend = () => {
+      if (!AUTH.audioPlaying) return;
+      audioIdx += 1;
+      speakNextChunk();
+    };
+    u.onerror = () => {
+      stopAudio(true);
+    };
+    window.speechSynthesis.speak(u);
+  }
+
+  function toggleAudioBook(bookId) {
+    if (!("speechSynthesis" in window)) return;
+    const book = bookById(bookId);
+    if (!book) return;
+    if (AUTH.audioPlaying && AUTH.audioBookId === book.id) {
+      if (AUTH.audioPaused) {
+        AUTH.audioPaused = false;
+        window.speechSynthesis.resume();
+      } else {
+        AUTH.audioPaused = true;
+        window.speechSynthesis.pause();
+      }
+      render();
+      return;
+    }
+    stopAudio(false);
+    audioQueue = buildBookSpeechChunks(book, AUTH.audioLang);
+    audioIdx = 0;
+    if (!audioQueue.length) return;
+    AUTH.audioPlaying = true;
+    AUTH.audioPaused = false;
+    AUTH.audioBookId = book.id;
+    render();
+    speakNextChunk();
   }
 
   async function logoutUser() {
@@ -1305,7 +1495,9 @@
     STATE.gateId = null;
     if (view !== "plans") AUTH.checkoutError = "";
     if (bookId) STATE.bookId = bookId;
+    if (AUTH.audioPlaying && (view !== "reader" || (bookId && bookId !== AUTH.audioBookId))) stopAudio(false);
     if (view === "services" && !AUTH.bookingsLoaded) loadMyBookings();
+    if (view === "profile") refreshPushState();
     if (view === "reader") {
       const book = resolveBook(STATE.bookId);
       if (book) STATE.bookId = book.id;
@@ -1597,6 +1789,24 @@
         ${bilingual ? `<p class="title-cn cn-only">${esc(cn(book.titleCn))}</p>` : ""}
         <p class="author">${esc(book.authorLine)}</p>
       </div>
+      ${
+        AUTH.user && AUTH.user.plan === "admin" && "speechSynthesis" in window
+          ? `<div class="audio-bar">
+              <button type="button" class="audio-btn primary" data-audio-toggle="${esc(book.id)}">${
+                AUTH.audioPlaying && AUTH.audioBookId === book.id
+                  ? AUTH.audioPaused
+                    ? "▶ Resume"
+                    : "❚❚ Pause"
+                  : "▶ Listen (Admin)"
+              }</button>
+              ${AUTH.audioPlaying && AUTH.audioBookId === book.id ? `<button type="button" class="audio-btn" data-audio-stop>■ Stop</button>` : ""}
+              <button type="button" class="audio-btn" data-audio-rate>${AUTH.audioRate}×</button>
+              <button type="button" class="audio-btn" data-audio-lang>${
+                AUTH.audioLang === "yue" ? "粵語" : AUTH.audioLang === "zh" ? "普通話" : "EN"
+              }</button>
+            </div>`
+          : ""
+      }
       <div class="ornament"><span class="dot"></span></div>
       <blockquote class="quote">${esc(book.quoteEn)}</blockquote>
       ${bilingual ? `<p class="quote-cn cn-only">${esc(cn(book.quoteCn))}</p>` : ""}
@@ -2385,6 +2595,43 @@
           <button type="button" data-script="sc" aria-pressed="${STATE.script === "sc"}">${isZh ? "简体" : "Simp"}</button>
         </div>
       </div>
+      ${
+        AUTH.user
+          ? `<div class="setting">
+              <div>
+                <span class="kicker">${isZh ? (isSc ? "每日阅读提醒" : "每日閱讀提醒") : "Daily reminder"}</span>
+                ${
+                  AUTH.pushMsg
+                    ? `<p class="banner-note">${esc(AUTH.pushMsg)}</p>`
+                    : `<p>${
+                        AUTH.pushSubscribed
+                          ? isZh
+                            ? isSc
+                              ? "每晚 9:30 推送（当天已读不打扰）"
+                              : "每晚 9:30 推送（當天已讀不打擾）"
+                            : "9:30 PM HKT (skipped if already read)"
+                          : isZh
+                          ? isSc
+                            ? "每晚 9:30 温柔提醒阅读"
+                            : "每晚 9:30 溫柔提醒閱讀"
+                          : "Gentle 9:30 PM nudge if unread"
+                      }</p>`
+                }
+              </div>
+              <button type="button" class="plan-btn subtle" data-push-toggle ${AUTH.pushBusy ? "disabled" : ""}>${
+                AUTH.pushBusy
+                  ? "…"
+                  : AUTH.pushSubscribed
+                  ? isZh
+                    ? "已開啟"
+                    : "On"
+                  : isZh
+                  ? "開啟"
+                  : "Turn on"
+              }</button>
+            </div>`
+          : ""
+      }
       ${accountRow}
       <div class="legal-links">
         <button type="button" data-go="legal">${esc(c.legal)}</button>
@@ -2575,7 +2822,7 @@
 
   function onAppClick(e) {
     const el = e.target.closest(
-      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout], [data-pw-toggle], [data-promo-toggle], [data-share-quote], [data-clear-search]"
+      "[data-go], [data-open], [data-extra], [data-practice], [data-filter], [data-day], [data-cal], [data-bilingual], [data-script], [data-export], [data-save], [data-splash-mode], [data-splash-reset], [data-splash-lang], [data-dev-magic], [data-checkout], [data-portal], [data-logout], [data-pw-toggle], [data-promo-toggle], [data-share-quote], [data-clear-search], [data-push-toggle], [data-audio-toggle], [data-audio-stop], [data-audio-rate], [data-audio-lang]"
     );
     if (!el) return;
 
@@ -2643,6 +2890,32 @@
     if (el.hasAttribute("data-pw-toggle")) {
       AUTH.pwOpen = !AUTH.pwOpen;
       AUTH.pwMsg = "";
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-push-toggle")) {
+      toggleDailyReminder();
+      return;
+    }
+    if (el.hasAttribute("data-audio-toggle")) {
+      toggleAudioBook(el.getAttribute("data-audio-toggle"));
+      return;
+    }
+    if (el.hasAttribute("data-audio-stop")) {
+      stopAudio(true);
+      return;
+    }
+    if (el.hasAttribute("data-audio-rate")) {
+      const rates = [1, 1.25, 1.5];
+      AUTH.audioRate = rates[(rates.indexOf(AUTH.audioRate) + 1) % rates.length];
+      if (AUTH.audioPlaying && AUTH.audioBookId) toggleAudioBook(AUTH.audioBookId);
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-audio-lang")) {
+      const langs = ["en", "yue", "zh"];
+      AUTH.audioLang = langs[(langs.indexOf(AUTH.audioLang) + 1) % langs.length];
+      if (AUTH.audioPlaying) stopAudio(false);
       render();
       return;
     }
@@ -2993,7 +3266,7 @@
       window.visualViewport.addEventListener("resize", snapViewport);
     }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=0.4.7").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=0.4.8").catch(() => {});
     }
   }
 

@@ -1,7 +1,7 @@
 # Love Brain — cPanel Apache rules
 
 # Protect private configuration and helper PHP files from direct web access
-<FilesMatch "^(config\.php|config\.example\.php|db\.php|helpers\.php)$">
+<FilesMatch "^(config\.php|config\.example\.php|db\.php|helpers\.php|push-lib\.php)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

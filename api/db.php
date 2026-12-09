@@ -239,6 +239,24 @@ function lb_ensure_schema_sqlite(PDO $pdo): void
             updated_at INTEGER NOT NULL,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS app_settings (
+            k TEXT PRIMARY KEY,
+            v TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            scope TEXT NOT NULL DEFAULT 'app',
+            endpoint TEXT NOT NULL UNIQUE,
+            p256dh TEXT NOT NULL,
+            auth TEXT NOT NULL,
+            lang TEXT NOT NULL DEFAULT 'en',
+            enabled INTEGER NOT NULL DEFAULT 1,
+            last_sent_date TEXT DEFAULT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
     ");
     $cols = $pdo->query('PRAGMA table_info(users)')->fetchAll();
     $has = false;
@@ -373,6 +391,32 @@ function lb_ensure_schema_mysql(PDO $pdo): void
             INDEX idx_bookings_status (status, created_at),
             INDEX idx_bookings_user (user_id),
             CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS app_settings (
+            k VARCHAR(80) NOT NULL PRIMARY KEY,
+            v TEXT NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_id INT UNSIGNED NOT NULL,
+            scope VARCHAR(16) NOT NULL DEFAULT 'app',
+            endpoint VARCHAR(512) NOT NULL UNIQUE,
+            p256dh VARCHAR(255) NOT NULL,
+            auth VARCHAR(255) NOT NULL,
+            lang VARCHAR(8) NOT NULL DEFAULT 'en',
+            enabled TINYINT(1) NOT NULL DEFAULT 1,
+            last_sent_date VARCHAR(16) DEFAULT NULL,
+            created_at BIGINT NOT NULL,
+            updated_at BIGINT NOT NULL,
+            INDEX idx_push_scope (scope, enabled),
+            INDEX idx_push_user (user_id),
+            CONSTRAINT fk_push_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 

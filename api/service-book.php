@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/push-lib.php';
 
 $pdo = lb_db();
 $user = lb_current_user($pdo);
@@ -139,6 +139,8 @@ try {
     }
     lb_json(['ok' => false, 'error' => 'Could not submit your booking request right now.'], 500);
 }
+
+lb_notify_admins($pdo, 'New Coaching Booking', ((string)($user['name'] ?: $user['email'])) . ' requested ' . $serviceType . ' (' . $preferredTime . ')', '/dash');
 
 $msg = $appliedPromoCode !== ''
     ? "Booking request received with promo {$appliedPromoCode} ({$appliedPromoOffer}). We will reach out via WhatsApp to confirm your session."

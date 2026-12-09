@@ -10,10 +10,10 @@
     <meta name="apple-mobile-web-app-title" content="LB dash" />
     <meta name="robots" content="noindex, nofollow" />
     <title>LB dash — Love Brain</title>
-    <link rel="manifest" href="./manifest-dash.json?v=0.4.7" />
-    <link rel="icon" href="./icon-192.png?v=0.4.7" type="image/png" />
-    <link rel="icon" href="./icon.svg?v=0.4.7" type="image/svg+xml" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.7" />
+    <link rel="manifest" href="./manifest-dash.json?v=0.4.8" />
+    <link rel="icon" href="./icon-192.png?v=0.4.8" type="image/png" />
+    <link rel="icon" href="./icon.svg?v=0.4.8" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.8" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -1113,6 +1113,15 @@
           }, 60000);
         }
 
+        function urlBase64ToUint8Array(base64String) {
+          const pad = "=".repeat((4 - (base64String.length % 4)) % 4);
+          const b64 = (base64String + pad).replace(/-/g, "+").replace(/_/g, "/");
+          const raw = atob(b64);
+          const out = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+          return out;
+        }
+
         async function handleToggleAlerts() {
           if (!("Notification" in window)) {
             STATE.banner = "Notifications are not supported in this browser. Install LB dash to your Home Screen first.";
@@ -1124,7 +1133,17 @@
             STATE.alertsEnabled = false;
             try { localStorage.setItem("haven_admin_alerts", "0"); } catch {}
             if (alertPollTimer) clearInterval(alertPollTimer);
-            STATE.banner = "PWA alerts turned off.";
+            try {
+              if ("serviceWorker" in navigator) {
+                const reg = await navigator.serviceWorker.getRegistration("/dash") || await navigator.serviceWorker.ready;
+                const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+                if (sub) {
+                  await apiFetch("./api/push-subscribe.php", { method: "POST", body: { action: "unsubscribe", scope: "dash", endpoint: sub.endpoint } });
+                  await sub.unsubscribe().catch(() => {});
+                }
+              }
+            } catch {}
+            STATE.banner = "Background push alerts turned off.";
             STATE.bannerType = "ok";
             render();
             return;
@@ -1138,10 +1157,29 @@
           }
           STATE.alertsEnabled = true;
           try { localStorage.setItem("haven_admin_alerts", "1"); } catch {}
+          try {
+            if ("serviceWorker" in navigator && "PushManager" in window) {
+              const reg = await navigator.serviceWorker.getRegistration("/dash") || await navigator.serviceWorker.ready;
+              const keyRes = await apiFetch("./api/push-subscribe.php?scope=dash", { method: "GET" });
+              if (reg && reg.pushManager && keyRes.ok && keyRes.data && keyRes.data.publicKey) {
+                let sub = await reg.pushManager.getSubscription();
+                if (!sub) {
+                  sub = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: urlBase64ToUint8Array(keyRes.data.publicKey)
+                  });
+                }
+                await apiFetch("./api/push-subscribe.php", {
+                  method: "POST",
+                  body: { action: "subscribe", scope: "dash", lang: "en", subscription: sub.toJSON() }
+                });
+              }
+            }
+          } catch {}
           checkNewEventsForAlerts(true);
           startAlertPolling();
-          await sendPwaAlert("LB dash Alerts On", "You will be notified of new sign-ups and coaching bookings.");
-          STATE.banner = "PWA alerts enabled for new sign-ups and coaching bookings.";
+          await sendPwaAlert("LB dash Alerts On", "Background push enabled for new sign-ups and coaching bookings.");
+          STATE.banner = "Background push alerts enabled for new sign-ups and coaching bookings.";
           STATE.bannerType = "ok";
           render();
         }
@@ -1655,7 +1693,7 @@
             <div class="wrap">
               <header class="topbar">
                 <div class="brand-group">
-                  <img src="./icon-192.png?v=0.4.7" alt="LB dash logo" style="width:40px;height:40px;border-radius:10px;display:block;" />
+                  <img src="./icon-192.png?v=0.4.8" alt="LB dash logo" style="width:40px;height:40px;border-radius:10px;display:block;" />
                   <div>
                     <div class="brand-title">Love Brain Admin</div>
                     <div class="brand-sub">
@@ -1934,7 +1972,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw-dash.js?v=0.4.7", { scope: "/dash" }).catch(function () {});
+            navigator.serviceWorker.register("./sw-dash.js?v=0.4.8", { scope: "/dash" }).catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;

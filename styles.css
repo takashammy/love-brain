@@ -1711,3 +1711,29 @@ html.en-only .cn-only {
   line-height: 1;
   cursor: pointer;
 }
+
+
+/* Master-Admin Audio Mode Bar */
+.audio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+.audio-btn {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.audio-btn.primary {
+  background: rgba(224, 180, 100, 0.16);
+  border-color: rgba(224, 180, 100, 0.5);
+  color: #f3d79b;
+}

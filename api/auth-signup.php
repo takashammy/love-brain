@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/push-lib.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     lb_json(['ok' => false, 'error' => 'Method not allowed'], 405);
@@ -49,4 +49,5 @@ $stmt->execute([':id' => $userId]);
 $user = $stmt->fetch();
 
 lb_create_session($pdo, $userId);
+lb_notify_admins($pdo, 'New Love Brain Member', $name . ' (' . $email . ') just signed up.', '/dash');
 lb_json(['ok' => true, 'user' => lb_public_user($user)]);
