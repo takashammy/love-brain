@@ -2985,8 +2985,15 @@
         }
       }, 200);
     });
+    const snapViewport = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+    };
+    document.addEventListener("focusout", () => setTimeout(snapViewport, 60));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", snapViewport);
+    }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=0.3.2").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=0.4.6").catch(() => {});
     }
   }
 
