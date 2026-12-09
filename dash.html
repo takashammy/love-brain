@@ -10,10 +10,10 @@
     <meta name="apple-mobile-web-app-title" content="LB dash" />
     <meta name="robots" content="noindex, nofollow" />
     <title>LB dash — Love Brain</title>
-    <link rel="manifest" href="./manifest-dash.json?v=0.4.8" />
-    <link rel="icon" href="./icon-192.png?v=0.4.8" type="image/png" />
-    <link rel="icon" href="./icon.svg?v=0.4.8" type="image/svg+xml" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.8" />
+    <link rel="manifest" href="./manifest-dash.json?v=0.4.9" />
+    <link rel="icon" href="./icon-192.png?v=0.4.9" type="image/png" />
+    <link rel="icon" href="./icon.svg?v=0.4.9" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.9" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -680,6 +680,7 @@
       </div>
     </div>
 
+    <script src="./books.js?v=0.4.9"></script>
     <script>
       (function () {
         const root = document.getElementById("root");
@@ -704,6 +705,8 @@
           bookingFilter: "all",
           bookingBusy: false,
           busyUserId: null,
+          memberDetail: null,
+          memberDetailBusy: false,
           healthBusy: false,
           refreshBusy: false,
           banner: "",
@@ -1229,6 +1232,53 @@
           render();
         }
 
+        function lookupBook(bookId) {
+          const list = Array.isArray(window.BOOKS) ? window.BOOKS : [];
+          return list.find((b) => b.id === bookId) || null;
+        }
+
+        async function openMemberDetail(memberId, pushHist) {
+          STATE.memberDetailBusy = true;
+          STATE.memberDetail = null;
+          STATE.phase = "member";
+          render();
+          if (pushHist !== false) {
+            try {
+              window.history.pushState({ memberId }, "", "#member=" + memberId);
+            } catch {}
+          }
+          const res = await apiFetch("./api/admin-member-detail.php?id=" + encodeURIComponent(memberId), { method: "GET" });
+          STATE.memberDetailBusy = false;
+          if (res.ok && res.data && res.data.member) {
+            STATE.memberDetail = res.data;
+          } else {
+            STATE.banner = (res.data && res.data.error) || "Could not load member reading history.";
+            STATE.bannerType = "error";
+            STATE.phase = "ready";
+          }
+          render();
+          window.scrollTo(0, 0);
+        }
+
+        function closeMemberDetail() {
+          STATE.memberDetail = null;
+          STATE.phase = "ready";
+          try {
+            if (window.location.hash.startsWith("#member=")) {
+              window.history.replaceState({}, "", window.location.pathname);
+            }
+          } catch {}
+          render();
+        }
+
+        window.addEventListener("popstate", () => {
+          if (STATE.phase === "member" && !window.location.hash.startsWith("#member=")) {
+            STATE.memberDetail = null;
+            STATE.phase = "ready";
+            render();
+          }
+        });
+
         async function handleTogglePro(member) {
           if (member.isMasterAdmin || STATE.busyUserId) return;
           const isPro = member.membership === "pro";
@@ -1664,8 +1714,10 @@
                   return `
                     <tr>
                       <td>
-                        <div class="member-name">${esc(m.name)}</div>
-                        <div class="member-email">${esc(m.email)}</div>
+                        <button type="button" data-open-member-id="${m.id}" style="all:unset;cursor:pointer;display:block;text-align:left;">
+                          <div class="member-name" style="text-decoration:underline;text-decoration-color:rgba(243,230,216,0.35);text-underline-offset:3px;">${esc(m.name)} →</div>
+                          <div class="member-email">${esc(m.email)}</div>
+                        </button>
                       </td>
                       <td>
                         ${planBadgeHTML(m)}
@@ -1693,7 +1745,7 @@
             <div class="wrap">
               <header class="topbar">
                 <div class="brand-group">
-                  <img src="./icon-192.png?v=0.4.8" alt="LB dash logo" style="width:40px;height:40px;border-radius:10px;display:block;" />
+                  <img src="./icon-192.png?v=0.4.9" alt="LB dash logo" style="width:40px;height:40px;border-radius:10px;display:block;" />
                   <div>
                     <div class="brand-title">Love Brain Admin</div>
                     <div class="brand-sub">
@@ -1912,6 +1964,12 @@
             });
           });
 
+          root.querySelectorAll("[data-open-member-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = Number(btn.getAttribute("data-open-member-id"));
+              if (id) openMemberDetail(id, true);
+            });
+          });
           root.querySelectorAll("[data-toggle-id]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const id = Number(btn.getAttribute("data-toggle-id"));
@@ -1950,11 +2008,158 @@
           });
         }
 
+        function renderMemberDetail() {
+          if (STATE.memberDetailBusy || !STATE.memberDetail) {
+            root.innerHTML = `
+              <div class="wrap">
+                <header class="topbar">
+                  <button type="button" class="btn btn-sm" id="btn-back-dash">← Back to Dashboard</button>
+                </header>
+                <div class="panel"><p class="muted">Loading reading history…</p></div>
+              </div>
+            `;
+            const back = document.getElementById("btn-back-dash");
+            if (back) back.addEventListener("click", closeMemberDetail);
+            return;
+          }
+
+          const d = STATE.memberDetail;
+          const m = d.member;
+          const st = d.stats || {};
+          const books = d.readBooks || [];
+          const savedIds = d.savedBookIds || [];
+
+          const bookRows = books.length
+            ? books
+                .map((rb) => {
+                  const b = lookupBook(rb.bookId);
+                  const titleEn = b ? (b.titleFlatEn || (b.titleLinesEn || []).join(" ")) : rb.bookId;
+                  const titleZh = b && b.titleCn ? (b.titleCn.tc || b.titleCn.sc || "") : "";
+                  const author = b ? (b.authorLine || "") : "";
+                  const cat = b ? (b.categoryEn || "") : "";
+                  const datesLabel = rb.dates && rb.dates.length ? rb.dates.join(", ") : "Unlocked";
+                  const statusBadges = [
+                    rb.practiced ? '<span class="pill pill-green">Practiced</span>' : '<span class="pill pill-blue">Read</span>',
+                    rb.saved ? '<span class="pill pill-rose" style="margin-left:5px;">Saved ♥</span>' : "",
+                    rb.hasNote ? '<span class="pill pill-muted" style="margin-left:5px;">Has Note</span>' : ""
+                  ].join("");
+
+                  return `
+                    <tr>
+                      <td>
+                        <div class="member-name">${esc(titleEn)}</div>
+                        ${titleZh ? `<div class="muted" style="font-size:12px;">${esc(titleZh)}</div>` : ""}
+                      </td>
+                      <td>
+                        <div>${esc(author || "—")}</div>
+                        ${cat ? `<div class="muted" style="font-size:11px;">${esc(cat)}</div>` : ""}
+                      </td>
+                      <td class="reading-cell">${esc(datesLabel)}</td>
+                      <td>${statusBadges}</td>
+                    </tr>
+                  `;
+                })
+                .join("")
+            : '<tr><td colspan="4" class="empty-state">This member has not read any books yet.</td></tr>';
+
+          const savedList = savedIds.length
+            ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+                ${savedIds
+                  .map((id) => {
+                    const b = lookupBook(id);
+                    const lbl = b ? (b.titleFlatEn || id) : id;
+                    return `<span class="pill pill-rose">${esc(lbl)}</span>`;
+                  })
+                  .join("")}
+              </div>`
+            : '<p class="muted" style="margin-top:8px;">No saved favourites yet.</p>';
+
+          root.innerHTML = `
+            <div class="wrap">
+              <header class="topbar">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <button type="button" class="btn btn-sm" id="btn-back-dash">← Back to Dashboard</button>
+                  <div>
+                    <div class="brand-title">${esc(m.name)}</div>
+                    <div class="brand-sub">
+                      ${planBadgeHTML(m)}
+                      <span>${esc(m.email)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="top-actions">
+                  <button type="button" class="btn btn-sm" id="btn-refresh-member">Refresh</button>
+                </div>
+              </header>
+
+              <section class="kpis" style="margin-bottom:18px;">
+                <article class="kpi">
+                  <div class="kpi-label">Books Read</div>
+                  <div class="kpi-val">${esc(st.booksRead || 0)}</div>
+                  <div class="kpi-sub">Joined ${fmtDate(m.createdAt)}</div>
+                </article>
+                <article class="kpi">
+                  <div class="kpi-label">Practices Completed</div>
+                  <div class="kpi-val">${esc(st.practicedCount || 0)}</div>
+                  <div class="kpi-sub">Checked off in reader</div>
+                </article>
+                <article class="kpi">
+                  <div class="kpi-label">Active Reading Days</div>
+                  <div class="kpi-val">${esc(st.activeDays || 0)}</div>
+                  <div class="kpi-sub">Last synced ${fmtRel(m.lastSyncedAt)}</div>
+                </article>
+                <article class="kpi">
+                  <div class="kpi-label">Saved Favourites</div>
+                  <div class="kpi-val">${esc(st.savedCount || 0)}</div>
+                  <div class="kpi-sub">Hearted volumes</div>
+                </article>
+              </section>
+
+              <section class="panel" style="margin-bottom:18px;">
+                <div class="panel-head">
+                  <div>
+                    <p class="kicker">Reading History</p>
+                    <h2>Books Read (${esc(books.length)})</h2>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Book</th>
+                        <th>Author &amp; Category</th>
+                        <th>Date(s) Read</th>
+                        <th>Activity</th>
+                      </tr>
+                    </thead>
+                    <tbody>${bookRows}</tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-head">
+                  <div>
+                    <p class="kicker">Favourites</p>
+                    <h2>Saved Books (${esc(savedIds.length)})</h2>
+                  </div>
+                </div>
+                ${savedList}
+              </section>
+            </div>
+          `;
+
+          document.getElementById("btn-back-dash").addEventListener("click", closeMemberDetail);
+          document.getElementById("btn-refresh-member").addEventListener("click", () => openMemberDetail(m.id, false));
+        }
+
         function render() {
           if (STATE.phase === "signin") {
             renderSignIn();
           } else if (STATE.phase === "forbidden") {
             renderForbidden();
+          } else if (STATE.phase === "member") {
+            renderMemberDetail();
           } else if (STATE.phase === "ready") {
             renderDashboard();
           }
@@ -1972,7 +2177,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw-dash.js?v=0.4.8", { scope: "/dash" }).catch(function () {});
+            navigator.serviceWorker.register("./sw-dash.js?v=0.4.9", { scope: "/dash" }).catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;

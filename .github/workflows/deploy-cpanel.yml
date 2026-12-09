@@ -236,6 +236,7 @@ jobs:
             "api/webhook.php"
             "api/admin-overview.php"
             "api/admin-members.php"
+            "api/admin-member-detail.php"
             "api/admin-membership.php"
             "api/admin-health.php"
           )

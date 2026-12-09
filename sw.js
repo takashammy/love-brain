@@ -1,4 +1,4 @@
-const CACHE = "keep-shell-v0.4.8";
+const CACHE = "keep-shell-v0.4.9";
 const SHELL = ["./", "./app.html", "./download.html", "./styles.css", "./app.js", "./books.js", "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
