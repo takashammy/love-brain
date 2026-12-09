@@ -2993,7 +2993,7 @@
       window.visualViewport.addEventListener("resize", snapViewport);
     }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=0.4.6").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=0.4.7").catch(() => {});
     }
   }
 

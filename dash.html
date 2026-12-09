@@ -10,10 +10,10 @@
     <meta name="apple-mobile-web-app-title" content="LB dash" />
     <meta name="robots" content="noindex, nofollow" />
     <title>LB dash — Love Brain</title>
-    <link rel="manifest" href="./manifest-dash.json?v=0.4.6" />
-    <link rel="icon" href="./icon-192.png?v=0.4.6" type="image/png" />
-    <link rel="icon" href="./icon.svg?v=0.4.6" type="image/svg+xml" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.6" />
+    <link rel="manifest" href="./manifest-dash.json?v=0.4.7" />
+    <link rel="icon" href="./icon-192.png?v=0.4.7" type="image/png" />
+    <link rel="icon" href="./icon.svg?v=0.4.7" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.7" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -1655,7 +1655,7 @@
             <div class="wrap">
               <header class="topbar">
                 <div class="brand-group">
-                  <img src="./icon-192.png?v=0.4.6" alt="LB dash logo" style="width:40px;height:40px;border-radius:10px;display:block;" />
+                  <img src="./icon-192.png?v=0.4.7" alt="LB dash logo" style="width:40px;height:40px;border-radius:10px;display:block;" />
                   <div>
                     <div class="brand-title">Love Brain Admin</div>
                     <div class="brand-sub">
@@ -1934,7 +1934,7 @@
             (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             window.navigator.standalone === true;
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js?v=0.4.6").catch(function () {});
+            navigator.serviceWorker.register("./sw-dash.js?v=0.4.7", { scope: "/dash" }).catch(function () {});
           }
           if (isStandalone) return;
           var deferredPrompt = null;

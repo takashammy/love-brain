@@ -13,7 +13,7 @@
       name="description"
       content="Install the Love Brain reading sanctuary app directly to your iPhone or Android home screen."
     />
-    <link rel="manifest" id="app-manifest" href="./manifest.json?v=0.4.6" />
+    <link rel="manifest" id="app-manifest" href="./manifest.json?v=0.4.7" />
     <script>
       (function () {
         var primary = (navigator.languages && navigator.languages.length ? navigator.languages[0] : (navigator.language || "")).trim();
@@ -22,13 +22,13 @@
           var m = document.getElementById("app-title-meta");
           if (m) m.setAttribute("content", "戀愛腦");
           var l = document.getElementById("app-manifest");
-          if (l) l.setAttribute("href", "./manifest.zh.json?v=0.4.6");
+          if (l) l.setAttribute("href", "./manifest.zh.json?v=0.4.7");
         }
       })();
     </script>
-    <link rel="icon" href="./icon-192.png?v=0.4.6" type="image/png" />
-    <link rel="icon" href="./icon.svg?v=0.4.6" type="image/svg+xml" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.6" />
+    <link rel="icon" href="./icon-192.png?v=0.4.7" type="image/png" />
+    <link rel="icon" href="./icon.svg?v=0.4.7" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=0.4.7" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -566,7 +566,7 @@
     <div class="phone-shell">
       <header class="topbar">
         <a class="brand" href="./">
-          <img class="brand-logo" src="./icon-192.png?v=0.4.6" alt="Love Brain logo" />
+          <img class="brand-logo" src="./icon-192.png?v=0.4.7" alt="Love Brain logo" />
           Love Brain
         </a>
         <div class="top-right">
@@ -688,7 +688,7 @@
       <div class="modal">
         <div class="modal-head">
           <div class="modal-brand">
-            <img src="./icon-192.png?v=0.4.6" alt="Love Brain logo" />
+            <img src="./icon-192.png?v=0.4.7" alt="Love Brain logo" />
             <div>
               <h2 id="modal-title" data-i18n="modalTitle">Install Love Brain</h2>
               <p id="modal-subtitle" data-i18n="modalSub">Add to your home screen for the full app experience</p>
@@ -874,7 +874,7 @@
           if (titleMeta) titleMeta.setAttribute("content", currentLang === "tc" ? "戀愛腦" : "Love Brain");
           var manifestLink = document.getElementById("app-manifest");
           if (manifestLink) {
-            manifestLink.setAttribute("href", currentLang === "tc" ? "./manifest.zh.json?v=0.4.6" : "./manifest.json?v=0.4.6");
+            manifestLink.setAttribute("href", currentLang === "tc" ? "./manifest.zh.json?v=0.4.7" : "./manifest.json?v=0.4.7");
           }
           document.querySelectorAll("[data-i18n]").forEach(function (el) {
             var k = el.getAttribute("data-i18n");
@@ -991,7 +991,7 @@
         }
 
         if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.register("./sw.js?v=0.4.6").catch(function () {});
+          navigator.serviceWorker.register("./sw.js?v=0.4.7").catch(function () {});
         }
       })();
     </script>
