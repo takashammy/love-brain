@@ -31,6 +31,9 @@ html,
 body {
   margin: 0;
   height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   background: #0b0910;
   color: var(--ink);
   font-family: var(--serif);
@@ -39,7 +42,8 @@ body {
 }
 
 body {
-  min-height: 100dvh;
+  position: fixed;
+  inset: 0;
 }
 
 button,
@@ -56,9 +60,10 @@ button {
 }
 
 #app {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
@@ -1032,14 +1037,16 @@ button {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 5;
-  height: var(--dock);
+  z-index: 40;
+  height: calc(var(--dock) + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: end;
   padding: 0 4px calc(8px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent 0%, rgba(16, 12, 24, 0.55) 28%, rgba(14, 10, 20, 0.78) 100%);
+  background: linear-gradient(180deg, rgba(16, 12, 24, 0.15) 0%, rgba(16, 12, 24, 0.72) 28%, rgba(14, 10, 20, 0.92) 100%);
   border-top: 1px solid var(--line);
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
 }
 
 .dock button {
@@ -1519,6 +1526,8 @@ html.en-only .cn-only {
   }
 
   #app {
+    position: relative;
+    inset: auto;
     width: 390px;
     height: min(844px, calc(100dvh - 32px));
     border-radius: 12px;
