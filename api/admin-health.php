@@ -95,14 +95,17 @@ $webhookSecret = trim((string)($stripeCfg['webhook_secret'] ?? ''));
 $priceMonthly = trim((string)($stripeCfg['price_monthly'] ?? ''));
 $priceYearly = trim((string)($stripeCfg['price_yearly'] ?? ''));
 
-$secretKeyConfigured = $secretKey !== '' && !str_contains($secretKey, 'REPLACE') && (str_starts_with($secretKey, 'sk_live_') || str_starts_with($secretKey, 'sk_test_'));
+$secretKeyConfigured = $secretKey !== '' && !str_contains($secretKey, 'REPLACE') && (
+    str_starts_with($secretKey, 'sk_live_') || str_starts_with($secretKey, 'sk_test_') ||
+    str_starts_with($secretKey, 'rk_live_') || str_starts_with($secretKey, 'rk_test_')
+);
 $webhookSecretConfigured = $webhookSecret !== '' && !str_contains($webhookSecret, 'REPLACE') && str_starts_with($webhookSecret, 'whsec_');
 $priceMonthlyConfigured = $priceMonthly !== '' && !str_contains($priceMonthly, 'REPLACE') && str_starts_with($priceMonthly, 'price_');
 $priceYearlyConfigured = $priceYearly !== '' && !str_contains($priceYearly, 'REPLACE') && str_starts_with($priceYearly, 'price_');
 
 $stripeMode = 'missing';
 if ($secretKeyConfigured) {
-    $stripeMode = str_starts_with($secretKey, 'sk_live_') ? 'live' : 'test';
+    $stripeMode = (str_starts_with($secretKey, 'sk_live_') || str_starts_with($secretKey, 'rk_live_')) ? 'live' : 'test';
 }
 
 $allStripeConfigured = $secretKeyConfigured && $webhookSecretConfigured && $priceMonthlyConfigured && $priceYearlyConfigured;
