@@ -83,15 +83,25 @@ foreach ($subs as $sub) {
         continue;
     }
 
-    // Check if the user has ALREADY read a book today (HKT)
+    // Check if the user has ALREADY read a book today (HKT) & read their latest Profile language
     $alreadyReadToday = false;
+    $lang = in_array(($sub['lang'] ?? 'en'), ['en', 'tc', 'sc'], true) ? $sub['lang'] : 'en';
     if (!empty($sub['state_json'])) {
         $state = json_decode((string)$sub['state_json'], true);
-        if (is_array($state) && isset($state['logs'][$todayHkt]) && is_array($state['logs'][$todayHkt])) {
-            foreach ($state['logs'][$todayHkt] as $entry) {
-                if (is_array($entry) && !empty($entry['read'])) {
-                    $alreadyReadToday = true;
-                    break;
+        if (is_array($state)) {
+            if (array_key_exists('bilingual', $state)) {
+                if (!empty($state['bilingual'])) {
+                    $lang = (($state['script'] ?? 'tc') === 'sc') ? 'sc' : 'tc';
+                } else {
+                    $lang = 'en';
+                }
+            }
+            if (isset($state['logs'][$todayHkt]) && is_array($state['logs'][$todayHkt])) {
+                foreach ($state['logs'][$todayHkt] as $entry) {
+                    if (is_array($entry) && !empty($entry['read'])) {
+                        $alreadyReadToday = true;
+                        break;
+                    }
                 }
             }
         }
@@ -102,7 +112,6 @@ foreach ($subs as $sub) {
         continue;
     }
 
-    $lang = in_array(($sub['lang'] ?? 'en'), ['en', 'tc', 'sc'], true) ? $sub['lang'] : 'en';
     [$title, $bodyText] = $pick[$lang];
 
     $res = lb_webpush_send($pdo, $sub, [
